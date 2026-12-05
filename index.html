@@ -12,6 +12,7 @@
   <script src="https://unpkg.com/lucide@0.460.0/dist/umd/lucide.min.js"></script>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/mammoth/1.8.0/mammoth.browser.min.js"></script>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/jszip@3.10.1/dist/jszip.min.js"></script>
   <script>
     tailwind.config = {
       darkMode: 'class',
@@ -56,6 +57,17 @@
   <!-- Toast Container -->
   <div id="toast-container" class="fixed bottom-4 right-4 z-50 flex flex-col gap-2 pointer-events-none"></div>
 
+  <!-- Global Full-Window Drag & Drop Overlay -->
+  <div id="global-drop-overlay" class="fixed inset-0 z-50 hidden items-center justify-center bg-indigo-950/70 backdrop-blur-sm p-6 pointer-events-none">
+    <div class="border-4 border-dashed border-indigo-300 bg-white/95 dark:bg-slate-900/95 rounded-3xl px-10 py-12 text-center shadow-2xl max-w-md w-full space-y-2">
+      <div class="w-14 h-14 mx-auto rounded-2xl bg-indigo-100 dark:bg-indigo-900/60 text-indigo-600 dark:text-indigo-300 flex items-center justify-center">
+        <i data-lucide="upload-cloud" class="w-8 h-8"></i>
+      </div>
+      <h2 class="text-lg font-extrabold text-slate-900 dark:text-white">Drop Your Files Anywhere</h2>
+      <p class="text-xs text-slate-600 dark:text-slate-300">Supports up to 30 files (.pdf, .docx, .pptx, .txt, .md)</p>
+    </div>
+  </div>
+
   <!-- Top Navigation Bar -->
   <header class="sticky top-0 z-30 bg-white/90 dark:bg-slate-900/90 backdrop-blur border-b border-slate-200 dark:border-slate-800 no-print">
     <div class="max-w-7xl mx-auto px-4 sm:px-6 py-3 flex flex-wrap items-center justify-between gap-3">
@@ -76,9 +88,9 @@
       </div>
 
       <div class="flex items-center gap-1.5 sm:gap-2 flex-wrap">
-        <button id="btn-live-toggle" type="button" class="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-xs font-semibold border border-emerald-200 bg-emerald-50 text-emerald-700 dark:border-emerald-800 dark:bg-emerald-950/50 dark:text-emerald-300 transition">
-          <span id="live-dot" class="w-2 h-2 rounded-full bg-emerald-500 animate-pulse"></span>
-          <span id="live-label">Live: ON</span>
+        <button id="btn-live-toggle" type="button" class="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-xs font-semibold border border-slate-200 bg-slate-100 text-slate-600 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-300 transition">
+          <span id="live-dot" class="w-2 h-2 rounded-full bg-slate-400"></span>
+          <span id="live-label">Auto-Live: OFF</span>
         </button>
 
         <button id="btn-run-now" type="button" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold bg-indigo-600 hover:bg-indigo-700 text-white shadow-sm transition">
@@ -141,7 +153,7 @@
           <i data-lucide="list-checks" class="w-4 h-4 text-indigo-500"></i>
         </div>
         <div class="mt-1.5 flex items-baseline gap-1.5">
-          <span id="kpi-brief-score" class="text-2xl font-extrabold mono">0%</span>
+          <span id="kpi-brief-score" class="text-2xl font-extrabold mono">—</span>
           <span id="kpi-brief-sub" class="text-[11px] text-slate-500 dark:text-slate-400">0/0</span>
         </div>
         <div class="mt-2 h-1.5 w-full bg-slate-100 dark:bg-slate-800 rounded-full overflow-hidden">
@@ -156,7 +168,7 @@
           <i data-lucide="cpu" class="w-4 h-4 text-rose-500"></i>
         </div>
         <div class="mt-1.5 flex items-baseline gap-1.5">
-          <span id="kpi-ai-score" class="text-2xl font-extrabold mono">0%</span>
+          <span id="kpi-ai-score" class="text-2xl font-extrabold mono">—</span>
           <span id="kpi-ai-badge" class="text-[10px] font-semibold px-1.5 py-0.5 rounded bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300">—</span>
         </div>
         <div class="mt-2 h-1.5 w-full bg-slate-100 dark:bg-slate-800 rounded-full overflow-hidden">
@@ -171,7 +183,7 @@
           <i data-lucide="copy-check" class="w-4 h-4 text-amber-500"></i>
         </div>
         <div class="mt-1.5 flex items-baseline gap-1.5">
-          <span id="kpi-plag-score" class="text-2xl font-extrabold mono">0%</span>
+          <span id="kpi-plag-score" class="text-2xl font-extrabold mono">—</span>
           <span id="kpi-plag-sub" class="text-[11px] text-slate-500 dark:text-slate-400 truncate">0% match</span>
         </div>
         <div class="mt-2 h-1.5 w-full bg-slate-100 dark:bg-slate-800 rounded-full overflow-hidden">
@@ -186,7 +198,7 @@
           <i data-lucide="graduation-cap" class="w-4 h-4 text-sky-500"></i>
         </div>
         <div class="mt-1.5 flex items-baseline gap-1.5">
-          <span id="kpi-othm-score" class="text-2xl font-extrabold mono">0%</span>
+          <span id="kpi-othm-score" class="text-2xl font-extrabold mono">—</span>
           <span id="kpi-citations-sub" class="text-[11px] text-slate-500 dark:text-slate-400">0 cites</span>
         </div>
         <p id="kpi-words-sub" class="mt-1 text-[11px] text-slate-500 dark:text-slate-400 mono">0 words</p>
@@ -237,11 +249,11 @@
         <!-- TAB 1: Multi-File Upload (Up to 30) & Active Draft Editor -->
         <div id="input-panel-files" class="p-4 space-y-3">
           <div id="dropzone-batch" class="border-2 border-dashed border-indigo-300 dark:border-indigo-700/70 bg-indigo-50/40 dark:bg-indigo-950/20 rounded-xl p-3 text-center hover:border-indigo-500 transition cursor-pointer">
-            <input id="file-batch" type="file" multiple accept=".txt,.md,.docx,.pdf" class="hidden" />
+            <input id="file-batch" type="file" multiple accept=".txt,.md,.docx,.pptx,.pdf" class="hidden" />
             <div class="flex flex-col items-center justify-center gap-1 text-xs text-slate-700 dark:text-slate-200">
               <div class="flex items-center gap-1.5 font-semibold text-indigo-700 dark:text-indigo-300">
                 <i data-lucide="files" class="w-4 h-4"></i>
-                <span>Upload up to 30 Files at Once (.pdf, .docx, .txt, .md)</span>
+                <span>Upload up to 30 Files at Once (.pdf, .docx, .pptx, .txt, .md)</span>
               </div>
               <span class="text-[11px] text-slate-500 dark:text-slate-400">Drag & drop multiple assignments or click to browse · 100% browser-local</span>
             </div>
@@ -277,10 +289,10 @@
         <!-- TAB 2: Brief Input -->
         <div id="input-panel-brief" class="p-4 space-y-3 hidden">
           <div id="dropzone-brief" class="border-2 border-dashed border-slate-300 dark:border-slate-700 rounded-xl p-3 text-center hover:border-indigo-400 transition cursor-pointer">
-            <input id="file-brief" type="file" accept=".txt,.md,.docx,.pdf" class="hidden" />
+            <input id="file-brief" type="file" accept=".txt,.md,.docx,.pptx,.pdf" class="hidden" />
             <div class="flex items-center justify-center gap-2 text-xs text-slate-600 dark:text-slate-300">
               <i data-lucide="upload-cloud" class="w-4 h-4 text-indigo-500"></i>
-              <span><strong>Upload Assignment Brief</strong> (.pdf, .docx, .txt, .md)</span>
+              <span><strong>Upload Assignment Brief</strong> (.pdf, .docx, .pptx, .txt, .md)</span>
             </div>
             <p id="brief-filename" class="text-[11px] text-indigo-600 dark:text-indigo-400 mt-1 hidden"></p>
           </div>
@@ -318,7 +330,7 @@
                 <i data-lucide="upload" class="w-3.5 h-3.5"></i>
                 <span>Upload</span>
               </label>
-              <input id="file-source" type="file" accept=".txt,.md,.docx,.pdf" class="hidden" />
+              <input id="file-source" type="file" accept=".txt,.md,.docx,.pptx,.pdf" class="hidden" />
             </div>
           </div>
 
@@ -883,7 +895,8 @@ UNWTO (2025) World Tourism Barometer and Digital Insights. Available at: https:/
 
     // ===================== STATE =====================
     const state = {
-      liveMode: true,
+      liveMode: false,
+      hasAudited: false,
       activeInputTab: 'files',
       activeResultTab: 'batch',
       diagFilter: 'all',
@@ -1011,7 +1024,36 @@ UNWTO (2025) World Tourism Barometer and Digital Insights. Available at: https:/
         }
         return fullText.trim();
       }
-      throw new Error(`Unsupported format: ${file.name}`);
+      if (name.endsWith('.pptx')) {
+        if (!window.JSZip) throw new Error('PowerPoint parser is still loading.');
+        const buf = await file.arrayBuffer();
+        const zip = await JSZip.loadAsync(buf);
+        const slidePaths = Object.keys(zip.files)
+          .filter(p => /^ppt\/slides\/slide\d+\.xml$/i.test(p))
+          .sort((a, b) => {
+            const na = parseInt(a.match(/slide(\d+)\.xml/i)[1], 10);
+            const nb = parseInt(b.match(/slide(\d+)\.xml/i)[1], 10);
+            return na - nb;
+          });
+        if (slidePaths.length === 0) throw new Error('No slides found in PowerPoint file.');
+        const parser = new DOMParser();
+        let slidesOut = [];
+        for (let i = 0; i < slidePaths.length; i++) {
+          const xmlStr = await zip.files[slidePaths[i]].async('string');
+          const xmlDoc = parser.parseFromString(xmlStr, 'application/xml');
+          const paragraphs = Array.from(xmlDoc.getElementsByTagName('a:p'));
+          const lines = [];
+          for (const p of paragraphs) {
+            const texts = Array.from(p.getElementsByTagName('a:t')).map(t => t.textContent || '').join('').trim();
+            if (texts) lines.push(texts);
+          }
+          if (lines.length > 0) {
+            slidesOut.push(`Slide ${i + 1}:\n` + lines.join('\n'));
+          }
+        }
+        return slidesOut.join('\n\n').trim();
+      }
+      throw new Error(`Unsupported format: ${file.name}. Use .pdf, .docx, .pptx, .txt, or .md`);
     }
 
     // ===================== BRIEF ENGINE =====================
@@ -1619,6 +1661,14 @@ UNWTO (2025) World Tourism Barometer and Digital Insights. Available at: https:/
 
     // ===================== MASTER AUDIT ACROSS ALL 30 FILES =====================
     function runFullAudit() {
+      if (state.files.length === 0 && !state.briefText.trim()) {
+        state.hasAudited = false;
+        state.batchResults.clear();
+        state.combinedBriefAudit = null;
+        renderAll();
+        return;
+      }
+      state.hasAudited = true;
       state.batchResults.clear();
 
       const combinedText = state.files.map(f => f.text).join('\n\n');
@@ -1657,7 +1707,7 @@ UNWTO (2025) World Tourism Barometer and Digital Insights. Available at: https:/
     function renderAll() {
       const activeFile = getActiveFile();
       const activeRes = activeFile ? state.batchResults.get(activeFile.id) : null;
-      const totalBatchWords = state.files.reduce((acc, f) => acc + (state.batchResults.get(f.id)?.styleAudit.wordCount || 0), 0);
+      const totalBatchWords = state.files.reduce((acc, f) => acc + (state.batchResults.get(f.id)?.styleAudit.wordCount ?? tokenizeWords(f.text).length), 0);
 
       // Left File Queue
       document.getElementById('files-count-badge').textContent = `${state.files.length}/${MAX_BATCH_FILES}`;
@@ -1670,16 +1720,52 @@ UNWTO (2025) World Tourism Barometer and Digital Insights. Available at: https:/
       renderCustomCriteriaList();
       renderSourcesList();
 
-      if (!activeFile || !activeRes) {
-        document.getElementById('active-file-title').textContent = 'No file selected';
-        document.getElementById('draft-quick-stats').textContent = '0 words';
-        document.getElementById('kpi-brief-score').textContent = '0%';
-        document.getElementById('kpi-ai-score').textContent = '0%';
-        document.getElementById('kpi-plag-score').textContent = '0%';
-        document.getElementById('kpi-othm-score').textContent = '0%';
+      if (!state.hasAudited || !activeFile || !activeRes) {
+        document.getElementById('active-file-title').textContent = activeFile ? activeFile.name : 'No file selected';
+        document.getElementById('draft-quick-stats').textContent = activeFile ? `${tokenizeWords(activeFile.text).length} words (Not audited yet)` : '0 words';
+        document.getElementById('kpi-brief-score').textContent = '—';
+        document.getElementById('kpi-brief-sub').textContent = 'Pending audit';
+        document.getElementById('kpi-brief-bar').style.width = '0%';
+        document.getElementById('kpi-ai-score').textContent = '—';
+        document.getElementById('kpi-ai-badge').textContent = 'Not Audited';
+        document.getElementById('kpi-ai-badge').className = 'text-[10px] font-semibold px-1.5 py-0.5 rounded bg-slate-100 dark:bg-slate-800 text-slate-500';
+        document.getElementById('kpi-ai-bar').style.width = '0%';
+        document.getElementById('kpi-plag-score').textContent = '—';
+        document.getElementById('kpi-plag-sub').textContent = 'Pending audit';
+        document.getElementById('kpi-plag-bar').style.width = '0%';
+        document.getElementById('kpi-othm-score').textContent = '—';
+        document.getElementById('kpi-citations-sub').textContent = '—';
+        document.getElementById('kpi-words-sub').textContent = activeFile ? `${tokenizeWords(activeFile.text).length} words` : '0 words';
         document.getElementById('kpi-grade').textContent = '—';
-        document.getElementById('kpi-issues-count').textContent = '0';
+        document.getElementById('kpi-grade-label').textContent = state.files.length > 0 ? 'Click Audit All' : 'Fresh Workspace';
+        document.getElementById('kpi-issues-count').textContent = '—';
         document.getElementById('tab-issues-badge').textContent = '0';
+
+        // Clear all right-side report panels cleanly until Audit All is clicked
+        const pendingMsg = state.files.length > 0
+          ? `<div class="p-6 text-center text-xs text-indigo-700 dark:text-indigo-300 border border-dashed border-indigo-300 dark:border-indigo-700 rounded-xl bg-indigo-50/40 dark:bg-indigo-950/20 font-semibold">${state.files.length} file(s) ready. Click <strong>"Audit All"</strong> at the top to run the audit and generate your report.</div>`
+          : `<div class="p-6 text-center text-xs text-slate-500 border border-dashed border-slate-300 dark:border-slate-700 rounded-xl">Fresh workspace. Drag &amp; drop up to 30 files (.pdf, .docx, .pptx, .txt, .md) and click <strong>"Audit All"</strong> to start.</div>`;
+        document.getElementById('diagnosis-cards-list').innerHTML = pendingMsg;
+        document.getElementById('criteria-results-list').innerHTML = pendingMsg;
+        document.getElementById('ai-heatmap-box').innerHTML = pendingMsg;
+        document.getElementById('ai-cliches-list').innerHTML = '';
+        document.getElementById('ai-metrics-bars').innerHTML = '';
+        document.getElementById('plag-highlight-box').innerHTML = pendingMsg;
+        document.getElementById('plag-source-pct').textContent = '—';
+        document.getElementById('plag-batch-pct').textContent = '—';
+        document.getElementById('plag-brief-pct').textContent = '—';
+        document.getElementById('plag-self-pct').textContent = '—';
+        document.getElementById('body-word-comparison').textContent = 'Pending audit';
+        document.getElementById('raw-vs-body-sim').textContent = 'Not audited yet';
+        document.getElementById('web-verify-list').innerHTML = '';
+        document.getElementById('othm-checklist').innerHTML = '';
+        document.getElementById('citations-list').innerHTML = '';
+        document.getElementById('urls-list').innerHTML = '';
+        document.getElementById('top-words-list').innerHTML = '';
+        document.getElementById('stat-fk-grade').textContent = '—';
+        document.getElementById('stat-avg-sent').textContent = '—';
+        document.getElementById('stat-para-count').textContent = '—';
+        document.getElementById('stat-read-time').textContent = '—';
         return;
       }
 
@@ -1750,9 +1836,13 @@ UNWTO (2025) World Tourism Barometer and Digital Insights. Available at: https:/
               <span class="font-semibold truncate ${active ? 'text-indigo-700 dark:text-indigo-300' : ''}">${escapeHtml(f.name)}</span>
             </div>
             <div class="shrink-0 flex items-center gap-1.5">
-              <span class="px-1.5 py-0.5 rounded text-[10px] mono font-bold ${ai >= 60 ? 'bg-rose-100 text-rose-700 dark:bg-rose-900/50 dark:text-rose-300' : 'bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300'}">AI ${ai}%</span>
-              <span class="px-1.5 py-0.5 rounded text-[10px] mono font-bold ${sim >= 15 ? 'bg-amber-100 text-amber-700 dark:bg-amber-900/50 dark:text-amber-300' : 'bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300'}">S ${sim}%</span>
-              <span class="px-1.5 py-0.5 rounded text-[10px] mono font-bold ${iss > 0 ? 'bg-rose-50 text-rose-600 dark:bg-rose-950/50 dark:text-rose-300' : 'bg-emerald-100 text-emerald-700'}">${iss}</span>
+              ${state.hasAudited && res ? `
+                <span class="px-1.5 py-0.5 rounded text-[10px] mono font-bold ${ai >= 60 ? 'bg-rose-100 text-rose-700 dark:bg-rose-900/50 dark:text-rose-300' : 'bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300'}">AI ${ai}%</span>
+                <span class="px-1.5 py-0.5 rounded text-[10px] mono font-bold ${sim >= 15 ? 'bg-amber-100 text-amber-700 dark:bg-amber-900/50 dark:text-amber-300' : 'bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300'}">S ${sim}%</span>
+                <span class="px-1.5 py-0.5 rounded text-[10px] mono font-bold ${iss > 0 ? 'bg-rose-50 text-rose-600 dark:bg-rose-950/50 dark:text-rose-300' : 'bg-emerald-100 text-emerald-700'}">${iss}</span>
+              ` : `
+                <span class="px-1.5 py-0.5 rounded text-[10px] font-semibold bg-slate-100 dark:bg-slate-800 text-slate-500">Pending</span>
+              `}
               <button type="button" data-delete-file="${f.id}" class="text-slate-400 hover:text-rose-600 font-bold px-1" title="Remove file">×</button>
             </div>
           </div>
@@ -1768,8 +1858,26 @@ UNWTO (2025) World Tourism Barometer and Digital Insights. Available at: https:/
       const tbody = document.getElementById('batch-table-body');
 
       if (state.files.length === 0) {
-        summaryEl.innerHTML = `<p class="text-slate-500">Upload up to 30 assignment files on the left to generate an automated batch executive summary.</p>`;
-        tbody.innerHTML = `<tr><td colspan="7" class="px-3 py-6 text-center text-slate-400">No files in batch queue.</td></tr>`;
+        document.getElementById('batch-combined-coverage').textContent = 'Combined Brief: —';
+        summaryEl.innerHTML = `<p class="text-slate-500">Fresh workspace ready. Drag &amp; drop up to 30 files (.pdf, .docx, .pptx, .txt, .md) anywhere on this page, then click <strong>Audit All</strong> to generate your report.</p>`;
+        tbody.innerHTML = `<tr><td colspan="7" class="px-3 py-6 text-center text-slate-400">No files uploaded yet.</td></tr>`;
+        return;
+      }
+
+      if (!state.hasAudited) {
+        document.getElementById('batch-combined-coverage').textContent = 'Not Audited Yet';
+        summaryEl.innerHTML = `<p class="text-indigo-700 dark:text-indigo-300 font-semibold">${state.files.length} file(s) queued. No report generated yet — click <strong>"Audit All"</strong> in the top bar when you are ready to scan.</p>`;
+        tbody.innerHTML = state.files.map(f => `
+          <tr class="hover:bg-slate-50 dark:hover:bg-slate-800/40">
+            <td class="px-3 py-2.5 font-semibold max-w-[170px] truncate" title="${escapeHtml(f.name)}">${escapeHtml(f.name)}</td>
+            <td class="px-2.5 py-2.5 text-right mono">${tokenizeWords(f.text).length}</td>
+            <td class="px-2.5 py-2.5 text-right mono text-slate-400">—</td>
+            <td class="px-2.5 py-2.5 text-right mono text-slate-400">—</td>
+            <td class="px-2.5 py-2.5 text-right mono text-slate-400">—</td>
+            <td class="px-2.5 py-2.5 text-center text-slate-400">—</td>
+            <td class="px-2.5 py-2.5 text-right"><span class="text-[11px] text-slate-400">Pending</span></td>
+          </tr>
+        `).join('');
         return;
       }
 
@@ -2251,7 +2359,7 @@ ${active ? active.text : '(No draft provided)'}`;
     }
 
     function exportBatchReport() {
-      if (state.files.length === 0) { showToast('No files to export.', 'error'); return; }
+      if (state.files.length === 0 || !state.hasAudited) { showToast('Click "Audit All" first before exporting a report.', 'error'); return; }
       const comb = state.combinedBriefAudit;
       let md = `# LiveCrossCheck Studio Pro — OTHM Batch Audit Report\nGenerated: ${new Date().toLocaleString()}\nFiles Audited: ${state.files.length} / ${MAX_BATCH_FILES}\nCombined Brief Coverage: ${comb.avgScore}% (${comb.covered}/${comb.results.length} covered)\n\n## File Summary Table\n| File | Words | AI % | Similarity % | OTHM % | Issues | Grade |\n|---|---:|---:|---:|---:|---:|---|\n`;
 
@@ -2383,8 +2491,14 @@ ${active ? active.text : '(No draft provided)'}`;
       if (added > 0) {
         const active = getActiveFile();
         document.getElementById('textarea-draft').value = active ? active.text : '';
-        runFullAudit();
-        showToast(`Uploaded & audited ${added} file(s)!`, 'success');
+        if (state.liveMode) {
+          runFullAudit();
+          showToast(`Uploaded & audited ${added} file(s)!`, 'success');
+        } else {
+          state.hasAudited = false;
+          renderAll();
+          showToast(`Uploaded ${added} file(s). Click "Audit All" to run check.`, 'success');
+        }
       }
     }
 
@@ -2641,14 +2755,14 @@ ${active ? active.text : '(No draft provided)'}`;
       // Top Bar
       document.getElementById('btn-live-toggle').addEventListener('click', () => {
         state.liveMode = !state.liveMode;
-        document.getElementById('live-label').textContent = state.liveMode ? 'Live: ON' : 'Live: OFF';
+        document.getElementById('live-label').textContent = state.liveMode ? 'Auto-Live: ON' : 'Auto-Live: OFF';
         document.getElementById('live-dot').className = `w-2 h-2 rounded-full ${state.liveMode ? 'bg-emerald-500 animate-pulse' : 'bg-slate-400'}`;
-        if (state.liveMode) runFullAudit();
+        if (state.liveMode && (state.files.length > 0 || state.briefText.trim())) runFullAudit();
       });
       document.getElementById('btn-run-now').addEventListener('click', () => { runFullAudit(); showToast('Audited all files in batch!', 'success'); });
       document.getElementById('btn-load-sample').addEventListener('click', () => { loadSampleData(); showToast('Loaded 3-file OTHM sample batch', 'info'); });
       document.getElementById('btn-clear-all').addEventListener('click', () => {
-        state.briefText = ''; state.files = []; state.activeFileId = null; state.sources = []; state.customCriteria = []; state.targetWords = null;
+        state.briefText = ''; state.files = []; state.activeFileId = null; state.sources = []; state.customCriteria = []; state.targetWords = null; state.hasAudited = false;
         document.getElementById('textarea-brief').value = '';
         document.getElementById('textarea-draft').value = '';
         document.getElementById('input-target-words').value = '';
@@ -2746,7 +2860,44 @@ ${active ? active.text : '(No draft provided)'}`;
       document.getElementById('btn-ext-quillbot').addEventListener('click', () => launchExternalChecker('QuillBot AI Detector', 'https://quillbot.com/ai-content-detector'));
       document.getElementById('btn-ext-zerogpt').addEventListener('click', () => launchExternalChecker('ZeroGPT', 'https://www.zerogpt.com/'));
 
-      loadSampleData();
+      // Global Window Drag & Drop (Drop files anywhere on the page!)
+      const globalOverlay = document.getElementById('global-drop-overlay');
+      let dragDepth = 0;
+      window.addEventListener('dragenter', e => {
+        if (e.dataTransfer && Array.from(e.dataTransfer.types || []).includes('Files')) {
+          e.preventDefault();
+          dragDepth++;
+          globalOverlay.classList.remove('hidden');
+          globalOverlay.classList.add('flex');
+        }
+      });
+      window.addEventListener('dragover', e => {
+        if (e.dataTransfer && Array.from(e.dataTransfer.types || []).includes('Files')) {
+          e.preventDefault();
+        }
+      });
+      window.addEventListener('dragleave', e => {
+        if (dragDepth > 0) dragDepth--;
+        if (dragDepth === 0) {
+          globalOverlay.classList.add('hidden');
+          globalOverlay.classList.remove('flex');
+        }
+      });
+      window.addEventListener('drop', e => {
+        if (e.dataTransfer && e.dataTransfer.files && e.dataTransfer.files.length > 0) {
+          e.preventDefault();
+          dragDepth = 0;
+          globalOverlay.classList.add('hidden');
+          globalOverlay.classList.remove('flex');
+          // If dropped directly on brief dropzone, let brief handler take it; otherwise add to batch queue
+          if (!e.target.closest('#dropzone-brief') && !e.target.closest('#dropzone-batch')) {
+            handleBatchFileUpload(e.dataTransfer.files);
+          }
+        }
+      });
+
+      // Start 100% FRESH — zero preloaded files, zero pre-audit scores!
+      renderAll();
     }
 
     window.addEventListener('DOMContentLoaded', init);
