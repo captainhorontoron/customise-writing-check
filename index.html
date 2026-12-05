@@ -1,0 +1,2755 @@
+<!DOCTYPE html>
+<html lang="en" class="light">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>LiveCrossCheck Studio Pro — OTHM 30-File Batch, AI & Plagiarism Suite</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet" />
+  <script src="https://cdn.tailwindcss.com/3.4.17"></script>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+  <script src="https://unpkg.com/lucide@0.460.0/dist/umd/lucide.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/mammoth/1.8.0/mammoth.browser.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'system-ui', 'sans-serif'],
+            mono: ['JetBrains Mono', 'monospace']
+          }
+        }
+      }
+    };
+  </script>
+  <style>
+    body { font-family: 'Inter', system-ui, sans-serif; }
+    .mono { font-family: 'JetBrains Mono', monospace; }
+    .custom-scroll::-webkit-scrollbar { width: 6px; height: 6px; }
+    .custom-scroll::-webkit-scrollbar-track { background: transparent; }
+    .custom-scroll::-webkit-scrollbar-thumb { background: rgba(148, 163, 184, 0.4); border-radius: 9999px; }
+    .custom-scroll::-webkit-scrollbar-thumb:hover { background: rgba(148, 163, 184, 0.65); }
+    .heat-human { background: rgba(16, 185, 129, 0.14); border-bottom: 2px solid rgba(16, 185, 129, 0.45); }
+    .heat-mixed { background: rgba(245, 158, 11, 0.18); border-bottom: 2px solid rgba(245, 158, 11, 0.65); }
+    .heat-ai { background: rgba(244, 63, 94, 0.18); border-bottom: 2px solid rgba(244, 63, 94, 0.7); }
+    .dark .heat-human { background: rgba(16, 185, 129, 0.2); }
+    .dark .heat-mixed { background: rgba(245, 158, 11, 0.24); }
+    .dark .heat-ai { background: rgba(244, 63, 94, 0.26); }
+    .plag-source { background: rgba(239, 68, 68, 0.22); border-bottom: 2px solid #ef4444; }
+    .plag-batch { background: rgba(249, 115, 22, 0.22); border-bottom: 2px solid #f97316; }
+    .plag-brief { background: rgba(59, 130, 246, 0.2); border-bottom: 2px solid #3b82f6; }
+    .plag-self { background: rgba(168, 85, 247, 0.2); border-bottom: 2px solid #a855f7; }
+    .sentence-span { cursor: pointer; padding: 1px 3px; border-radius: 4px; transition: filter 0.15s ease; }
+    .sentence-span:hover { filter: brightness(0.92); }
+    .drop-active { border-color: #6366f1 !important; background-color: rgba(99, 102, 241, 0.08) !important; }
+    @media print {
+      .no-print { display: none !important; }
+      body { background: #fff !important; color: #000 !important; }
+    }
+  </style>
+</head>
+<body class="bg-slate-50 text-slate-900 dark:bg-slate-950 dark:text-slate-100 min-h-screen transition-colors duration-200">
+
+  <!-- Toast Container -->
+  <div id="toast-container" class="fixed bottom-4 right-4 z-50 flex flex-col gap-2 pointer-events-none"></div>
+
+  <!-- Top Navigation Bar -->
+  <header class="sticky top-0 z-30 bg-white/90 dark:bg-slate-900/90 backdrop-blur border-b border-slate-200 dark:border-slate-800 no-print">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 py-3 flex flex-wrap items-center justify-between gap-3">
+      <div class="flex items-center gap-3">
+        <div class="w-9 h-9 rounded-xl bg-gradient-to-br from-indigo-600 via-violet-600 to-fuchsia-600 flex items-center justify-center text-white shadow-sm">
+          <i data-lucide="shield-check" class="w-5 h-5"></i>
+        </div>
+        <div>
+          <div class="flex items-center gap-2 flex-wrap">
+            <h1 class="text-base sm:text-lg font-bold tracking-tight">LiveCrossCheck Studio Pro</h1>
+            <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-semibold bg-emerald-100 text-emerald-700 dark:bg-emerald-900/40 dark:text-emerald-300">
+              <i data-lucide="lock" class="w-3 h-3"></i>
+              100% Private · OTHM Suite
+            </span>
+          </div>
+          <p class="text-xs text-slate-500 dark:text-slate-400">Up to 30 Files Batch · AI Heatmap · Auto-Fix Rewriter · Cross-File Plagiarism & PEEL/APA Audit</p>
+        </div>
+      </div>
+
+      <div class="flex items-center gap-1.5 sm:gap-2 flex-wrap">
+        <button id="btn-live-toggle" type="button" class="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-xs font-semibold border border-emerald-200 bg-emerald-50 text-emerald-700 dark:border-emerald-800 dark:bg-emerald-950/50 dark:text-emerald-300 transition">
+          <span id="live-dot" class="w-2 h-2 rounded-full bg-emerald-500 animate-pulse"></span>
+          <span id="live-label">Live: ON</span>
+        </button>
+
+        <button id="btn-run-now" type="button" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold bg-indigo-600 hover:bg-indigo-700 text-white shadow-sm transition">
+          <i data-lucide="play" class="w-3.5 h-3.5"></i>
+          <span>Audit All</span>
+        </button>
+
+        <button id="btn-load-sample" type="button" class="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-xs font-medium bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 transition" title="Load 3-file OTHM sample batch">
+          <i data-lucide="sparkles" class="w-3.5 h-3.5"></i>
+          <span class="hidden md:inline">Sample</span>
+        </button>
+
+        <button id="btn-clear-all" type="button" class="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-xs font-medium bg-slate-100 hover:bg-rose-100 hover:text-rose-700 dark:bg-slate-800 dark:hover:bg-rose-950/60 dark:hover:text-rose-300 text-slate-700 dark:text-slate-200 transition" title="Clear all files and brief">
+          <i data-lucide="trash-2" class="w-3.5 h-3.5"></i>
+          <span class="hidden md:inline">Clear</span>
+        </button>
+
+        <button id="btn-export-report" type="button" class="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-xs font-medium bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 transition" title="Download Batch Markdown Report">
+          <i data-lucide="download" class="w-3.5 h-3.5"></i>
+          <span class="hidden md:inline">Report</span>
+        </button>
+
+        <button id="btn-print-report" type="button" class="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-xs font-medium bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 transition" title="Print / Save as PDF">
+          <i data-lucide="printer" class="w-3.5 h-3.5"></i>
+        </button>
+
+        <button id="btn-open-settings" type="button" class="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-xs font-medium bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 transition" title="OTHM Rules & API Settings">
+          <i data-lucide="sliders-horizontal" class="w-3.5 h-3.5"></i>
+        </button>
+
+        <button id="btn-theme-toggle" type="button" class="inline-flex items-center justify-center w-8 h-8 rounded-lg bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 transition" title="Toggle Dark Mode">
+          <i id="theme-icon" data-lucide="moon" class="w-4 h-4"></i>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- Main Content -->
+  <main class="max-w-7xl mx-auto px-4 sm:px-6 py-5 space-y-5">
+
+    <!-- KPI Overview Cards (Active File + Batch Context) -->
+    <section class="grid grid-cols-2 lg:grid-cols-6 gap-3">
+      <!-- Batch Queue Status -->
+      <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-3.5 shadow-sm">
+        <div class="flex items-center justify-between text-xs font-medium text-slate-500 dark:text-slate-400">
+          <span>Batch Queue</span>
+          <i data-lucide="layers" class="w-4 h-4 text-violet-500"></i>
+        </div>
+        <div class="mt-1.5 flex items-baseline gap-1.5">
+          <span id="kpi-batch-count" class="text-2xl font-extrabold mono">0</span>
+          <span class="text-xs text-slate-500 dark:text-slate-400">/ 30 files</span>
+        </div>
+        <p id="kpi-batch-words" class="mt-1 text-[11px] text-slate-500 dark:text-slate-400 truncate">0 total words</p>
+      </div>
+
+      <!-- Brief Match -->
+      <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-3.5 shadow-sm">
+        <div class="flex items-center justify-between text-xs font-medium text-slate-500 dark:text-slate-400">
+          <span>Brief Coverage</span>
+          <i data-lucide="list-checks" class="w-4 h-4 text-indigo-500"></i>
+        </div>
+        <div class="mt-1.5 flex items-baseline gap-1.5">
+          <span id="kpi-brief-score" class="text-2xl font-extrabold mono">0%</span>
+          <span id="kpi-brief-sub" class="text-[11px] text-slate-500 dark:text-slate-400">0/0</span>
+        </div>
+        <div class="mt-2 h-1.5 w-full bg-slate-100 dark:bg-slate-800 rounded-full overflow-hidden">
+          <div id="kpi-brief-bar" class="h-full bg-indigo-600 rounded-full transition-all duration-300" style="width: 0%"></div>
+        </div>
+      </div>
+
+      <!-- AI Likelihood -->
+      <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-3.5 shadow-sm">
+        <div class="flex items-center justify-between text-xs font-medium text-slate-500 dark:text-slate-400">
+          <span>AI Probability</span>
+          <i data-lucide="cpu" class="w-4 h-4 text-rose-500"></i>
+        </div>
+        <div class="mt-1.5 flex items-baseline gap-1.5">
+          <span id="kpi-ai-score" class="text-2xl font-extrabold mono">0%</span>
+          <span id="kpi-ai-badge" class="text-[10px] font-semibold px-1.5 py-0.5 rounded bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300">—</span>
+        </div>
+        <div class="mt-2 h-1.5 w-full bg-slate-100 dark:bg-slate-800 rounded-full overflow-hidden">
+          <div id="kpi-ai-bar" class="h-full bg-rose-500 rounded-full transition-all duration-300" style="width: 0%"></div>
+        </div>
+      </div>
+
+      <!-- Plagiarism / Similarity -->
+      <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-3.5 shadow-sm">
+        <div class="flex items-center justify-between text-xs font-medium text-slate-500 dark:text-slate-400">
+          <span>Similarity</span>
+          <i data-lucide="copy-check" class="w-4 h-4 text-amber-500"></i>
+        </div>
+        <div class="mt-1.5 flex items-baseline gap-1.5">
+          <span id="kpi-plag-score" class="text-2xl font-extrabold mono">0%</span>
+          <span id="kpi-plag-sub" class="text-[11px] text-slate-500 dark:text-slate-400 truncate">0% match</span>
+        </div>
+        <div class="mt-2 h-1.5 w-full bg-slate-100 dark:bg-slate-800 rounded-full overflow-hidden">
+          <div id="kpi-plag-bar" class="h-full bg-amber-500 rounded-full transition-all duration-300" style="width: 0%"></div>
+        </div>
+      </div>
+
+      <!-- OTHM Compliance -->
+      <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-3.5 shadow-sm">
+        <div class="flex items-center justify-between text-xs font-medium text-slate-500 dark:text-slate-400">
+          <span>OTHM Rules</span>
+          <i data-lucide="graduation-cap" class="w-4 h-4 text-sky-500"></i>
+        </div>
+        <div class="mt-1.5 flex items-baseline gap-1.5">
+          <span id="kpi-othm-score" class="text-2xl font-extrabold mono">0%</span>
+          <span id="kpi-citations-sub" class="text-[11px] text-slate-500 dark:text-slate-400">0 cites</span>
+        </div>
+        <p id="kpi-words-sub" class="mt-1 text-[11px] text-slate-500 dark:text-slate-400 mono">0 words</p>
+      </div>
+
+      <!-- Overall Readiness & Issues -->
+      <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-3.5 shadow-sm flex flex-col justify-between">
+        <div class="flex items-center justify-between text-xs font-medium text-slate-500 dark:text-slate-400">
+          <span>Readiness</span>
+          <i data-lucide="award" class="w-4 h-4 text-emerald-500"></i>
+        </div>
+        <div class="mt-1.5 flex items-center justify-between">
+          <div>
+            <span id="kpi-grade" class="text-2xl font-extrabold mono">—</span>
+            <p id="kpi-grade-label" class="text-[11px] text-slate-500 dark:text-slate-400">Waiting</p>
+          </div>
+          <div class="text-right">
+            <span class="block text-[10px] text-slate-400">Issues</span>
+            <span id="kpi-issues-count" class="text-sm font-bold mono text-rose-600 dark:text-rose-400">0</span>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Main 2-Column Workspace -->
+    <section class="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
+
+      <!-- LEFT COLUMN: Inputs & 30-File Queue (5 cols on lg) -->
+      <div class="lg:col-span-5 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl shadow-sm overflow-hidden flex flex-col">
+        <!-- Input Tabs -->
+        <div class="flex border-b border-slate-200 dark:border-slate-800 bg-slate-50/70 dark:bg-slate-900/60 px-2 pt-2 gap-1">
+          <button data-input-tab="files" class="input-tab-btn flex-1 flex items-center justify-center gap-1.5 px-2.5 py-2 text-xs font-semibold rounded-t-xl border-b-2 border-indigo-600 text-indigo-600 dark:text-indigo-400 bg-white dark:bg-slate-900 transition">
+            <i data-lucide="folder-up" class="w-3.5 h-3.5"></i>
+            <span>Files</span>
+            <span id="files-count-badge" class="px-1.5 py-0.2 rounded-full text-[10px] bg-indigo-100 dark:bg-indigo-900/60 text-indigo-700 dark:text-indigo-300">0/30</span>
+          </button>
+          <button data-input-tab="brief" class="input-tab-btn flex-1 flex items-center justify-center gap-1.5 px-2.5 py-2 text-xs font-semibold rounded-t-xl border-b-2 border-transparent text-slate-500 hover:text-slate-800 dark:text-slate-400 dark:hover:text-slate-200 transition">
+            <i data-lucide="clipboard-list" class="w-3.5 h-3.5"></i>
+            <span>Brief</span>
+          </button>
+          <button data-input-tab="sources" class="input-tab-btn flex-1 flex items-center justify-center gap-1.5 px-2.5 py-2 text-xs font-semibold rounded-t-xl border-b-2 border-transparent text-slate-500 hover:text-slate-800 dark:text-slate-400 dark:hover:text-slate-200 transition">
+            <i data-lucide="library" class="w-3.5 h-3.5"></i>
+            <span>Sources</span>
+            <span id="sources-count-badge" class="px-1.5 py-0.2 rounded-full text-[10px] bg-slate-200 dark:bg-slate-700 text-slate-700 dark:text-slate-200">0</span>
+          </button>
+        </div>
+
+        <!-- TAB 1: Multi-File Upload (Up to 30) & Active Draft Editor -->
+        <div id="input-panel-files" class="p-4 space-y-3">
+          <div id="dropzone-batch" class="border-2 border-dashed border-indigo-300 dark:border-indigo-700/70 bg-indigo-50/40 dark:bg-indigo-950/20 rounded-xl p-3 text-center hover:border-indigo-500 transition cursor-pointer">
+            <input id="file-batch" type="file" multiple accept=".txt,.md,.docx,.pdf" class="hidden" />
+            <div class="flex flex-col items-center justify-center gap-1 text-xs text-slate-700 dark:text-slate-200">
+              <div class="flex items-center gap-1.5 font-semibold text-indigo-700 dark:text-indigo-300">
+                <i data-lucide="files" class="w-4 h-4"></i>
+                <span>Upload up to 30 Files at Once (.pdf, .docx, .txt, .md)</span>
+              </div>
+              <span class="text-[11px] text-slate-500 dark:text-slate-400">Drag & drop multiple assignments or click to browse · 100% browser-local</span>
+            </div>
+          </div>
+
+          <!-- File Queue Pills -->
+          <div class="space-y-1.5">
+            <div class="flex items-center justify-between text-xs">
+              <span class="font-semibold text-slate-700 dark:text-slate-300">Uploaded Files Queue</span>
+              <button id="btn-new-blank-file" type="button" class="text-indigo-600 dark:text-indigo-400 font-semibold hover:underline">+ New Blank Draft</button>
+            </div>
+            <div id="file-queue-list" class="flex flex-col gap-1.5 max-h-40 overflow-y-auto custom-scroll pr-1"></div>
+          </div>
+
+          <!-- Active File Editor -->
+          <div class="pt-2 border-t border-slate-200 dark:border-slate-800 space-y-2">
+            <div class="flex items-center justify-between gap-2">
+              <div class="min-w-0">
+                <span class="text-[10px] uppercase tracking-wider font-bold text-indigo-600 dark:text-indigo-400">Active File</span>
+                <p id="active-file-title" class="text-xs font-bold truncate">No file selected</p>
+              </div>
+              <div class="shrink-0 flex items-center gap-1.5">
+                <span id="draft-quick-stats" class="text-[11px] mono text-slate-500 dark:text-slate-400">0 words</span>
+                <button id="btn-download-fixed" type="button" class="px-2 py-1 rounded-lg text-[11px] font-semibold bg-emerald-50 hover:bg-emerald-100 dark:bg-emerald-950/50 text-emerald-700 dark:text-emerald-300 transition" title="Download current edited file">
+                  Save .txt
+                </button>
+              </div>
+            </div>
+            <textarea id="textarea-draft" rows="10" placeholder="Select a file above or paste your assignment text here..." class="w-full rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-950 p-3 text-xs sm:text-sm leading-relaxed focus:outline-none focus:ring-2 focus:ring-indigo-500 custom-scroll"></textarea>
+          </div>
+        </div>
+
+        <!-- TAB 2: Brief Input -->
+        <div id="input-panel-brief" class="p-4 space-y-3 hidden">
+          <div id="dropzone-brief" class="border-2 border-dashed border-slate-300 dark:border-slate-700 rounded-xl p-3 text-center hover:border-indigo-400 transition cursor-pointer">
+            <input id="file-brief" type="file" accept=".txt,.md,.docx,.pdf" class="hidden" />
+            <div class="flex items-center justify-center gap-2 text-xs text-slate-600 dark:text-slate-300">
+              <i data-lucide="upload-cloud" class="w-4 h-4 text-indigo-500"></i>
+              <span><strong>Upload Assignment Brief</strong> (.pdf, .docx, .txt, .md)</span>
+            </div>
+            <p id="brief-filename" class="text-[11px] text-indigo-600 dark:text-indigo-400 mt-1 hidden"></p>
+          </div>
+
+          <div class="flex items-center justify-between gap-2">
+            <label for="textarea-brief" class="text-xs font-semibold text-slate-700 dark:text-slate-300">OTHM Brief / Criteria</label>
+            <div class="flex items-center gap-1.5 text-xs">
+              <span class="text-slate-500">Word Limit:</span>
+              <input id="input-target-words" type="number" min="0" step="50" placeholder="Auto" class="w-20 px-2 py-1 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-xs mono focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+            </div>
+          </div>
+
+          <textarea id="textarea-brief" rows="13" placeholder="Paste your OTHM assignment brief, Learning Outcomes (LO1, 1.1, 1.2...), or task requirements here..." class="w-full rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-950 p-3 text-xs sm:text-sm leading-relaxed focus:outline-none focus:ring-2 focus:ring-indigo-500 custom-scroll"></textarea>
+
+          <div class="flex items-center justify-between text-[11px] text-slate-500 dark:text-slate-400">
+            <span id="brief-meta-info">0 criteria detected</span>
+            <button id="btn-add-custom-criterion" type="button" class="text-indigo-600 dark:text-indigo-400 font-semibold hover:underline">+ Add custom rule</button>
+          </div>
+          <div id="custom-criteria-list" class="space-y-1.5"></div>
+        </div>
+
+        <!-- TAB 3: Plagiarism Sources -->
+        <div id="input-panel-sources" class="p-4 space-y-3 hidden">
+          <p class="text-xs text-slate-600 dark:text-slate-300">Add reference articles, web pages, or previous assignments to check similarity. (All 30 uploaded files are also cross-checked against each other automatically!)</p>
+
+          <div class="space-y-2">
+            <input id="input-source-title" type="text" placeholder="Source Name (e.g., Kotler 2024 / Journal Excerpt)" class="w-full px-3 py-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-xs focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+            <textarea id="textarea-source-body" rows="5" placeholder="Paste reference text here (or upload file below)..." class="w-full rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-950 p-2.5 text-xs focus:outline-none focus:ring-2 focus:ring-indigo-500 custom-scroll"></textarea>
+            <div class="flex items-center gap-2">
+              <button id="btn-add-source" type="button" class="flex-1 inline-flex items-center justify-center gap-1.5 px-3 py-2 rounded-xl text-xs font-semibold bg-indigo-600 hover:bg-indigo-700 text-white transition">
+                <i data-lucide="plus" class="w-3.5 h-3.5"></i>
+                <span>Add Source</span>
+              </button>
+              <label for="file-source" class="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-semibold bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 cursor-pointer transition">
+                <i data-lucide="upload" class="w-3.5 h-3.5"></i>
+                <span>Upload</span>
+              </label>
+              <input id="file-source" type="file" accept=".txt,.md,.docx,.pdf" class="hidden" />
+            </div>
+          </div>
+
+          <div class="pt-2 border-t border-slate-200 dark:border-slate-800 space-y-2">
+            <label class="flex items-center gap-2 text-xs text-slate-700 dark:text-slate-300 cursor-pointer">
+              <input id="chk-compare-brief" type="checkbox" checked class="rounded border-slate-300 text-indigo-600 focus:ring-indigo-500" />
+              <span>Flag text copied directly from the Assignment Brief</span>
+            </label>
+            <label class="flex items-center gap-2 text-xs text-slate-700 dark:text-slate-300 cursor-pointer">
+              <input id="chk-compare-batch" type="checkbox" checked class="rounded border-slate-300 text-indigo-600 focus:ring-indigo-500" />
+              <span>Cross-check plagiarism across all uploaded batch files</span>
+            </label>
+            <div id="sources-list" class="space-y-2 max-h-48 overflow-y-auto custom-scroll pt-1"></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- RIGHT COLUMN: Analysis & Auto-Fix Output (7 cols on lg) -->
+      <div class="lg:col-span-7 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl shadow-sm overflow-hidden flex flex-col">
+        <!-- Result Tabs -->
+        <div class="flex overflow-x-auto border-b border-slate-200 dark:border-slate-800 bg-slate-50/70 dark:bg-slate-900/60 px-2 pt-2 gap-0.5">
+          <button data-result-tab="batch" class="result-tab-btn shrink-0 flex items-center gap-1 px-2.5 py-2 text-xs font-semibold rounded-t-xl border-b-2 border-indigo-600 text-indigo-600 dark:text-indigo-400 bg-white dark:bg-slate-900 transition">
+            <i data-lucide="layout-grid" class="w-3.5 h-3.5"></i>
+            <span>Batch (30)</span>
+          </button>
+          <button data-result-tab="diagnosis" class="result-tab-btn shrink-0 flex items-center gap-1 px-2.5 py-2 text-xs font-semibold rounded-t-xl border-b-2 border-transparent text-slate-500 hover:text-slate-800 dark:text-slate-400 dark:hover:text-slate-200 transition">
+            <i data-lucide="wrench" class="w-3.5 h-3.5"></i>
+            <span>Auto-Fix</span>
+            <span id="tab-issues-badge" class="px-1.5 rounded-full text-[10px] bg-rose-100 text-rose-700 dark:bg-rose-900/50 dark:text-rose-300">0</span>
+          </button>
+          <button data-result-tab="crosscheck" class="result-tab-btn shrink-0 flex items-center gap-1 px-2.5 py-2 text-xs font-semibold rounded-t-xl border-b-2 border-transparent text-slate-500 hover:text-slate-800 dark:text-slate-400 dark:hover:text-slate-200 transition">
+            <i data-lucide="check-circle-2" class="w-3.5 h-3.5"></i>
+            <span>Brief</span>
+          </button>
+          <button data-result-tab="ai" class="result-tab-btn shrink-0 flex items-center gap-1 px-2.5 py-2 text-xs font-semibold rounded-t-xl border-b-2 border-transparent text-slate-500 hover:text-slate-800 dark:text-slate-400 dark:hover:text-slate-200 transition">
+            <i data-lucide="brain-circuit" class="w-3.5 h-3.5"></i>
+            <span>AI Map</span>
+          </button>
+          <button data-result-tab="plagiarism" class="result-tab-btn shrink-0 flex items-center gap-1 px-2.5 py-2 text-xs font-semibold rounded-t-xl border-b-2 border-transparent text-slate-500 hover:text-slate-800 dark:text-slate-400 dark:hover:text-slate-200 transition">
+            <i data-lucide="search-check" class="w-3.5 h-3.5"></i>
+            <span>Plag</span>
+          </button>
+          <button data-result-tab="citations" class="result-tab-btn shrink-0 flex items-center gap-1 px-2.5 py-2 text-xs font-semibold rounded-t-xl border-b-2 border-transparent text-slate-500 hover:text-slate-800 dark:text-slate-400 dark:hover:text-slate-200 transition">
+            <i data-lucide="book-open-check" class="w-3.5 h-3.5"></i>
+            <span>OTHM</span>
+          </button>
+          <button data-result-tab="deep" class="result-tab-btn shrink-0 flex items-center gap-1 px-2.5 py-2 text-xs font-semibold rounded-t-xl border-b-2 border-transparent text-slate-500 hover:text-slate-800 dark:text-slate-400 dark:hover:text-slate-200 transition">
+            <i data-lucide="wand-2" class="w-3.5 h-3.5"></i>
+            <span>Deep AI</span>
+          </button>
+        </div>
+
+        <!-- RESULT PANEL 0: Batch Summary Dashboard (Up to 30 Files) -->
+        <div id="result-panel-batch" class="p-4 sm:p-5 space-y-4">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <div>
+              <h2 class="text-sm font-bold">Executive Batch Summary (All Uploaded Files)</h2>
+              <p class="text-xs text-slate-500 dark:text-slate-400">Combined brief coverage, AI risk, cross-file similarity & OTHM readiness across up to 30 files.</p>
+            </div>
+            <span id="batch-combined-coverage" class="px-2.5 py-1 rounded-full text-xs font-bold bg-indigo-100 text-indigo-700 dark:bg-indigo-900/50 dark:text-indigo-300">Combined Brief: 0%</span>
+          </div>
+
+          <!-- Executive Auto-Summary Box -->
+          <div id="batch-executive-summary" class="p-3.5 rounded-xl bg-gradient-to-r from-slate-50 to-indigo-50/60 dark:from-slate-800/60 dark:to-indigo-950/30 border border-slate-200 dark:border-slate-700/70 text-xs leading-relaxed space-y-1.5"></div>
+
+          <!-- Batch Table -->
+          <div class="overflow-x-auto border border-slate-200 dark:border-slate-800 rounded-xl">
+            <table class="w-full text-left text-xs">
+              <thead class="bg-slate-50 dark:bg-slate-800/70 text-slate-600 dark:text-slate-300 border-b border-slate-200 dark:border-slate-800">
+                <tr>
+                  <th class="px-3 py-2.5 font-semibold">File Name</th>
+                  <th class="px-2.5 py-2.5 font-semibold text-right">Words</th>
+                  <th class="px-2.5 py-2.5 font-semibold text-right">AI %</th>
+                  <th class="px-2.5 py-2.5 font-semibold text-right">Sim %</th>
+                  <th class="px-2.5 py-2.5 font-semibold text-right">OTHM</th>
+                  <th class="px-2.5 py-2.5 font-semibold text-center">Issues</th>
+                  <th class="px-2.5 py-2.5 font-semibold text-right">Action</th>
+                </tr>
+              </thead>
+              <tbody id="batch-table-body" class="divide-y divide-slate-200 dark:divide-slate-800"></tbody>
+            </table>
+          </div>
+        </div>
+
+        <!-- RESULT PANEL 1: Auto-Fix & 4-Part Diagnosis (Where, What, Why, Exact Fix) -->
+        <div id="result-panel-diagnosis" class="p-4 sm:p-5 space-y-4 hidden">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <div>
+              <h2 class="text-sm font-bold">Automated Diagnosis & 1-Click Fixer</h2>
+              <p class="text-xs text-slate-500 dark:text-slate-400">কোথায় সমস্যা, কি কারণে হয়েছে, এবং কিভাবে ঠিক করবেন — সরাসরি 1-click rewrite সহ।</p>
+            </div>
+            <button id="btn-auto-fix-all" type="button" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold bg-emerald-600 hover:bg-emerald-700 text-white shadow-sm transition">
+              <i data-lucide="sparkles" class="w-3.5 h-3.5"></i>
+              <span>Auto-Fix All AI Clichés</span>
+            </button>
+          </div>
+
+          <!-- Category Filters -->
+          <div class="flex flex-wrap gap-1.5 text-xs">
+            <button data-diag-filter="all" class="diag-filter-btn px-2.5 py-1 rounded-lg font-semibold bg-indigo-600 text-white transition">All Issues</button>
+            <button data-diag-filter="ai" class="diag-filter-btn px-2.5 py-1 rounded-lg font-semibold bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 transition">AI Patterns</button>
+            <button data-diag-filter="plag" class="diag-filter-btn px-2.5 py-1 rounded-lg font-semibold bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 transition">Plagiarism</button>
+            <button data-diag-filter="othm" class="diag-filter-btn px-2.5 py-1 rounded-lg font-semibold bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 transition">OTHM & Citations</button>
+            <button data-diag-filter="brief" class="diag-filter-btn px-2.5 py-1 rounded-lg font-semibold bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 transition">Brief Gaps</button>
+          </div>
+
+          <div id="diagnosis-cards-list" class="space-y-3 max-h-[540px] overflow-y-auto custom-scroll pr-1"></div>
+        </div>
+
+        <!-- RESULT PANEL 2: Brief Cross-Check -->
+        <div id="result-panel-crosscheck" class="p-4 sm:p-5 space-y-4 hidden">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <div>
+              <h2 class="text-sm font-bold">Requirement-by-Requirement Matrix</h2>
+              <p class="text-xs text-slate-500 dark:text-slate-400">Toggle between checking the active file or all uploaded files combined against the brief.</p>
+            </div>
+            <div class="flex items-center gap-1.5 text-[11px] font-medium">
+              <label class="inline-flex items-center gap-1.5 mr-2 text-xs text-slate-600 dark:text-slate-300 cursor-pointer">
+                <input id="chk-brief-all-files" type="checkbox" checked class="rounded border-slate-300 text-indigo-600" />
+                <span>All Batch Files</span>
+              </label>
+              <span class="px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-700 dark:bg-emerald-900/40 dark:text-emerald-300" id="count-covered">0 Covered</span>
+              <span class="px-2 py-0.5 rounded-full bg-amber-100 text-amber-700 dark:bg-amber-900/40 dark:text-amber-300" id="count-partial">0 Partial</span>
+              <span class="px-2 py-0.5 rounded-full bg-rose-100 text-rose-700 dark:bg-rose-900/40 dark:text-rose-300" id="count-missing">0 Missing</span>
+            </div>
+          </div>
+
+          <div class="p-3 rounded-xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-700/70">
+            <div class="flex items-center justify-between text-xs mb-1.5">
+              <span class="font-semibold">Word Count Compliance</span>
+              <span id="word-compliance-text" class="mono text-slate-600 dark:text-slate-300">0 words</span>
+            </div>
+            <div class="h-2 w-full bg-slate-200 dark:bg-slate-700 rounded-full overflow-hidden">
+              <div id="word-compliance-bar" class="h-full bg-indigo-500 rounded-full transition-all duration-300" style="width: 0%"></div>
+            </div>
+          </div>
+
+          <div id="criteria-results-list" class="space-y-2.5 max-h-[500px] overflow-y-auto custom-scroll pr-1"></div>
+        </div>
+
+        <!-- RESULT PANEL 3: AI Detection & Heatmap -->
+        <div id="result-panel-ai" class="p-4 sm:p-5 space-y-4 hidden">
+          <div class="grid grid-cols-1 md:grid-cols-2 gap-4 items-center">
+            <div class="relative h-56 bg-slate-50 dark:bg-slate-800/50 rounded-xl p-3 border border-slate-200 dark:border-slate-700/60">
+              <canvas id="ai-radar-chart"></canvas>
+            </div>
+            <div class="space-y-2.5">
+              <h3 class="text-sm font-bold">Stylometric AI Breakdown (Active File)</h3>
+              <p class="text-[11px] text-slate-500 dark:text-slate-400 leading-relaxed">
+                5-signal linguistic engine: AI Cliché Density, Burstiness, Uniformity, Lexical Diversity & Passive/Hedging Ratio.
+              </p>
+              <div id="ai-metrics-bars" class="space-y-2 text-xs"></div>
+            </div>
+          </div>
+
+          <div class="border-t border-slate-200 dark:border-slate-800 pt-4 space-y-3">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <h3 class="text-sm font-bold">Interactive Sentence Heatmap <span class="text-xs font-normal text-slate-500">(click any sentence for fix)</span></h3>
+              <div class="flex items-center gap-2 text-[11px]">
+                <span class="inline-flex items-center gap-1"><span class="w-2.5 h-2.5 rounded-sm bg-emerald-400"></span>Human</span>
+                <span class="inline-flex items-center gap-1"><span class="w-2.5 h-2.5 rounded-sm bg-amber-400"></span>Mixed</span>
+                <span class="inline-flex items-center gap-1"><span class="w-2.5 h-2.5 rounded-sm bg-rose-500"></span>AI-Like</span>
+              </div>
+            </div>
+
+            <div id="ai-sentence-inspector" class="p-3 rounded-xl bg-indigo-50/70 dark:bg-indigo-950/30 border border-indigo-200 dark:border-indigo-800/60 text-xs text-slate-700 dark:text-slate-200">
+              Click any highlighted sentence below to inspect its exact score, root cause, and suggested rewrite.
+            </div>
+
+            <div id="ai-heatmap-box" class="p-4 rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50/60 dark:bg-slate-950/60 text-sm leading-7 max-h-64 overflow-y-auto custom-scroll"></div>
+
+            <div class="space-y-1.5">
+              <h4 class="text-xs font-semibold text-slate-600 dark:text-slate-400">Detected AI Footprint Words & Clichés</h4>
+              <div id="ai-cliches-list" class="flex flex-wrap gap-1.5"></div>
+            </div>
+
+            <div class="p-3 rounded-xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-700/70 flex flex-wrap items-center justify-between gap-2">
+              <span class="text-xs font-semibold text-slate-700 dark:text-slate-200">1-Click External Cross-Check (Copies Clean Body Only):</span>
+              <div class="flex flex-wrap gap-1.5">
+                <button id="btn-ext-gptzero" type="button" class="px-2.5 py-1 rounded-lg text-[11px] font-semibold bg-indigo-600 hover:bg-indigo-700 text-white transition">Copy & Open GPTZero</button>
+                <button id="btn-ext-quillbot" type="button" class="px-2.5 py-1 rounded-lg text-[11px] font-semibold bg-emerald-600 hover:bg-emerald-700 text-white transition">Copy & Open QuillBot</button>
+                <button id="btn-ext-zerogpt" type="button" class="px-2.5 py-1 rounded-lg text-[11px] font-semibold bg-slate-800 hover:bg-slate-700 dark:bg-slate-700 dark:hover:bg-slate-600 text-white transition">Copy & Open ZeroGPT</button>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- RESULT PANEL 4: Plagiarism & Similarity -->
+        <div id="result-panel-plagiarism" class="p-4 sm:p-5 space-y-4 hidden">
+          <!-- Body-Text Only Smart Filter Bar -->
+          <div class="p-3.5 rounded-xl bg-gradient-to-r from-indigo-50/80 to-emerald-50/70 dark:from-indigo-950/40 dark:to-emerald-950/30 border border-indigo-200 dark:border-indigo-800/60 space-y-2.5">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <div class="flex items-center gap-2">
+                <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold bg-indigo-600 text-white">PREMIUM</span>
+                <h3 class="text-xs sm:text-sm font-bold text-slate-900 dark:text-slate-100">Body-Text Only Plagiarism Mode</h3>
+              </div>
+              <label class="inline-flex items-center gap-1.5 text-xs font-semibold text-indigo-700 dark:text-indigo-300 cursor-pointer">
+                <input id="chk-body-only-mode" type="checkbox" checked class="rounded border-slate-300 text-indigo-600 focus:ring-indigo-500" />
+                <span>Strip Boilerplate (Body Only)</span>
+              </label>
+            </div>
+
+            <div class="flex flex-wrap gap-x-3 gap-y-1.5 text-[11px] text-slate-700 dark:text-slate-300">
+              <label class="inline-flex items-center gap-1 cursor-pointer"><input id="chk-ex-cover" type="checkbox" checked class="rounded text-indigo-600" /><span>Cover & Declaration</span></label>
+              <label class="inline-flex items-center gap-1 cursor-pointer"><input id="chk-ex-toc" type="checkbox" checked class="rounded text-indigo-600" /><span>Table of Contents</span></label>
+              <label class="inline-flex items-center gap-1 cursor-pointer"><input id="chk-ex-headings" type="checkbox" checked class="rounded text-indigo-600" /><span>LO / 1.1 / 1.2 Headings</span></label>
+              <label class="inline-flex items-center gap-1 cursor-pointer"><input id="chk-ex-refs" type="checkbox" checked class="rounded text-indigo-600" /><span>References</span></label>
+              <label class="inline-flex items-center gap-1 cursor-pointer"><input id="chk-ex-formulas" type="checkbox" checked class="rounded text-indigo-600" /><span>Formulas</span></label>
+            </div>
+
+            <div class="flex flex-wrap items-center justify-between gap-2 pt-1.5 border-t border-indigo-200/70 dark:border-indigo-800/50 text-[11px]">
+              <div class="flex items-center gap-2 flex-wrap">
+                <span id="body-word-comparison" class="mono font-semibold text-slate-700 dark:text-slate-200">Body: 0w (Stripped: 0 lines)</span>
+                <span id="raw-vs-body-sim" class="px-2 py-0.5 rounded-full bg-white/80 dark:bg-slate-900/70 font-bold text-emerald-700 dark:text-emerald-300 mono">Full: 0% → Body: 0%</span>
+              </div>
+              <div class="flex items-center gap-1.5">
+                <button id="btn-toggle-stripped" type="button" class="px-2 py-1 rounded-lg bg-white hover:bg-slate-100 dark:bg-slate-800 dark:hover:bg-slate-700 border border-slate-200 dark:border-slate-700 font-semibold transition">Preview Stripped</button>
+                <button id="btn-copy-clean-body" type="button" class="px-2 py-1 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white font-semibold transition">Copy Clean Body</button>
+                <button id="btn-download-clean-body" type="button" class="px-2 py-1 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white font-semibold transition">Body .txt</button>
+              </div>
+            </div>
+            <div id="stripped-lines-preview" class="hidden p-2.5 rounded-lg bg-white/90 dark:bg-slate-950/80 border border-slate-200 dark:border-slate-800 max-h-36 overflow-y-auto custom-scroll text-[11px] space-y-1"></div>
+          </div>
+
+          <div class="grid grid-cols-2 sm:grid-cols-4 gap-2 text-center">
+            <div class="p-2.5 rounded-xl bg-rose-50 dark:bg-rose-950/30 border border-rose-200 dark:border-rose-900/60">
+              <span class="block text-[10px] font-medium text-rose-700 dark:text-rose-300">Source Vault</span>
+              <span id="plag-source-pct" class="text-base font-extrabold mono text-rose-600 dark:text-rose-400">0%</span>
+            </div>
+            <div class="p-2.5 rounded-xl bg-orange-50 dark:bg-orange-950/30 border border-orange-200 dark:border-orange-900/60">
+              <span class="block text-[10px] font-medium text-orange-700 dark:text-orange-300">Cross-File</span>
+              <span id="plag-batch-pct" class="text-base font-extrabold mono text-orange-600 dark:text-orange-400">0%</span>
+            </div>
+            <div class="p-2.5 rounded-xl bg-sky-50 dark:bg-sky-950/30 border border-sky-200 dark:border-sky-900/60">
+              <span class="block text-[10px] font-medium text-sky-700 dark:text-sky-300">Brief Copy</span>
+              <span id="plag-brief-pct" class="text-base font-extrabold mono text-sky-600 dark:text-sky-400">0%</span>
+            </div>
+            <div class="p-2.5 rounded-xl bg-purple-50 dark:bg-purple-950/30 border border-purple-200 dark:border-purple-900/60">
+              <span class="block text-[10px] font-medium text-purple-700 dark:text-purple-300">Self-Repeat</span>
+              <span id="plag-self-pct" class="text-base font-extrabold mono text-purple-600 dark:text-purple-400">0%</span>
+            </div>
+          </div>
+
+          <div class="space-y-2">
+            <div class="flex items-center justify-between flex-wrap gap-2">
+              <h3 class="text-sm font-bold">Matched Passages Highlight (Shingle Engine)</h3>
+              <div class="flex items-center gap-2 text-[11px] flex-wrap">
+                <span class="inline-flex items-center gap-1"><span class="w-2.5 h-2.5 rounded-sm bg-rose-400"></span>Source</span>
+                <span class="inline-flex items-center gap-1"><span class="w-2.5 h-2.5 rounded-sm bg-orange-400"></span>Other File</span>
+                <span class="inline-flex items-center gap-1"><span class="w-2.5 h-2.5 rounded-sm bg-sky-400"></span>Brief</span>
+                <span class="inline-flex items-center gap-1"><span class="w-2.5 h-2.5 rounded-sm bg-purple-400"></span>Repeat</span>
+              </div>
+            </div>
+            <div id="plag-highlight-box" class="p-4 rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50/60 dark:bg-slate-950/60 text-sm leading-7 max-h-56 overflow-y-auto custom-scroll"></div>
+          </div>
+
+          <div class="border-t border-slate-200 dark:border-slate-800 pt-4 space-y-2.5">
+            <div class="flex items-center justify-between flex-wrap gap-2">
+              <div>
+                <h3 class="text-sm font-bold">Live Web & Academic Verification Queue</h3>
+                <p class="text-[11px] text-slate-500 dark:text-slate-400">1-click exact phrase check on Google Search, Google Scholar, or live CrossRef API.</p>
+              </div>
+              <button id="btn-crossref-scan" type="button" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold bg-slate-900 hover:bg-slate-800 dark:bg-indigo-600 dark:hover:bg-indigo-700 text-white transition">
+                <i data-lucide="globe" class="w-3.5 h-3.5"></i>
+                <span>Scan CrossRef API</span>
+              </button>
+            </div>
+            <div id="crossref-results" class="hidden p-3 rounded-xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-700 text-xs space-y-2"></div>
+            <div id="web-verify-list" class="space-y-2 max-h-52 overflow-y-auto custom-scroll"></div>
+          </div>
+        </div>
+
+        <!-- RESULT PANEL 5: OTHM PEEL, Citations & Style -->
+        <div id="result-panel-citations" class="p-4 sm:p-5 space-y-4 hidden">
+          <div class="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
+            <div class="p-3 rounded-xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-700">
+              <span class="block text-[11px] text-slate-500">Flesch Grade</span>
+              <span id="stat-fk-grade" class="text-base font-bold mono">—</span>
+            </div>
+            <div class="p-3 rounded-xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-700">
+              <span class="block text-[11px] text-slate-500">Avg Sentence</span>
+              <span id="stat-avg-sent" class="text-base font-bold mono">—</span>
+            </div>
+            <div class="p-3 rounded-xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-700">
+              <span class="block text-[11px] text-slate-500">Body Paras</span>
+              <span id="stat-para-count" class="text-base font-bold mono">0</span>
+            </div>
+            <div class="p-3 rounded-xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-700">
+              <span class="block text-[11px] text-slate-500">Reading Time</span>
+              <span id="stat-read-time" class="text-base font-bold mono">0m</span>
+            </div>
+          </div>
+
+          <!-- OTHM Rules Checklist -->
+          <div class="space-y-2">
+            <h3 class="text-sm font-bold">OTHM / AIMS Academy Compliance Checklist</h3>
+            <div id="othm-checklist" class="grid grid-cols-1 sm:grid-cols-2 gap-2"></div>
+          </div>
+
+          <!-- Citation Audit -->
+          <div class="space-y-2 border-t border-slate-200 dark:border-slate-800 pt-3">
+            <div class="flex items-center justify-between">
+              <h3 class="text-sm font-bold">In-Text Citations (APA 7th End-of-Para & Recency)</h3>
+              <span id="citation-recency-badge" class="text-[11px] font-semibold px-2 py-0.5 rounded-full bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300">2022–2026</span>
+            </div>
+            <div id="citations-list" class="space-y-1.5 max-h-44 overflow-y-auto custom-scroll"></div>
+          </div>
+
+          <!-- Extracted Reference URLs -->
+          <div class="space-y-2 border-t border-slate-200 dark:border-slate-800 pt-3">
+            <h3 class="text-sm font-bold">Detected Harvard HTTPS Reference Links</h3>
+            <div id="urls-list" class="space-y-1.5 max-h-32 overflow-y-auto custom-scroll"></div>
+          </div>
+
+          <!-- Top Repeated Content Words -->
+          <div class="space-y-2 border-t border-slate-200 dark:border-slate-800 pt-3">
+            <h3 class="text-sm font-bold">Most Frequent Keywords</h3>
+            <div id="top-words-list" class="flex flex-wrap gap-1.5"></div>
+          </div>
+        </div>
+
+        <!-- RESULT PANEL 6: Deep AI Rubric (Optional Free BYOK + Prompt Builder) -->
+        <div id="result-panel-deep" class="p-4 sm:p-5 space-y-4 hidden">
+          <div class="p-4 rounded-xl bg-gradient-to-br from-indigo-50 to-violet-50 dark:from-indigo-950/40 dark:to-violet-950/30 border border-indigo-200 dark:border-indigo-800/60 space-y-3">
+            <div class="flex items-start justify-between gap-3">
+              <div>
+                <h3 class="text-sm font-bold text-indigo-950 dark:text-indigo-200">Deep OTHM Examiner & Devil's Advocate Audit</h3>
+                <p class="text-xs text-indigo-800/80 dark:text-indigo-300/80 mt-0.5">
+                  Use your own free Google AI Studio (Gemini) API key to run a full OTHM-rubric semantic critique — or copy the pre-built Master Prompt in 1 click.
+                </p>
+              </div>
+              <span id="api-status-pill" class="shrink-0 text-[11px] font-semibold px-2.5 py-1 rounded-full bg-white/80 dark:bg-slate-900/70 text-slate-600 dark:text-slate-300">No Key Set</span>
+            </div>
+
+            <div class="flex flex-wrap gap-2">
+              <button id="btn-run-gemini" type="button" class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-semibold bg-indigo-600 hover:bg-indigo-700 text-white shadow-sm transition">
+                <i data-lucide="zap" class="w-3.5 h-3.5"></i>
+                <span>Run Live Gemini Audit</span>
+              </button>
+              <button id="btn-copy-prompt" type="button" class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-semibold bg-white hover:bg-slate-100 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-800 dark:text-slate-100 border border-slate-200 dark:border-slate-700 transition">
+                <i data-lucide="copy" class="w-3.5 h-3.5"></i>
+                <span>Copy Master Audit Prompt</span>
+              </button>
+              <button id="btn-deep-open-settings" type="button" class="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-medium text-indigo-700 dark:text-indigo-300 hover:underline">
+                <i data-lucide="key-round" class="w-3.5 h-3.5"></i>
+                <span>Configure Free API Key</span>
+              </button>
+            </div>
+          </div>
+
+          <div id="deep-audit-output" class="p-4 rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50/70 dark:bg-slate-950/60 text-xs sm:text-sm leading-relaxed whitespace-pre-wrap min-h-[240px] max-h-[420px] overflow-y-auto custom-scroll text-slate-700 dark:text-slate-200">
+            Click "Run Live Gemini Audit" (with your free Gemini API key) or "Copy Master Audit Prompt" to get a strict OTHM examiner evaluation for your active file.
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- Settings Modal -->
+  <div id="settings-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-950/60 backdrop-blur-sm p-4">
+    <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl max-w-md w-full p-5 shadow-xl space-y-4">
+      <div class="flex items-center justify-between">
+        <h3 class="text-base font-bold">Studio & OTHM Settings</h3>
+        <button id="btn-close-settings" type="button" class="p-1 rounded-lg hover:bg-slate-100 dark:hover:bg-slate-800">
+          <i data-lucide="x" class="w-4 h-4"></i>
+        </button>
+      </div>
+
+      <div class="space-y-3 text-xs">
+        <div>
+          <label for="input-gemini-key" class="block font-semibold mb-1">Optional Free Gemini API Key (Google AI Studio)</label>
+          <input id="input-gemini-key" type="password" placeholder="AIzaSy..." class="w-full px-3 py-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-950 mono focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+          <p class="text-[11px] text-slate-500 mt-1">Saved locally in your browser only. Never shared with third parties.</p>
+        </div>
+
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label for="input-min-year" class="block font-semibold mb-1">Citation Min Year</label>
+            <input id="input-min-year" type="number" value="2022" min="1990" max="2030" class="w-full px-3 py-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-950 mono" />
+          </div>
+          <div>
+            <label for="input-shingle-size" class="block font-semibold mb-1">Plagiarism N-Gram</label>
+            <select id="input-shingle-size" class="w-full px-3 py-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-950">
+              <option value="4">4 words (Strict)</option>
+              <option value="5" selected>5 words (Balanced)</option>
+              <option value="7">7 words (Phrase)</option>
+            </select>
+          </div>
+        </div>
+
+        <label class="flex items-center gap-2 text-xs text-slate-700 dark:text-slate-300 cursor-pointer pt-1">
+          <input id="chk-enforce-end-cite" type="checkbox" checked class="rounded border-slate-300 text-indigo-600" />
+          <span>Enforce OTHM End-of-Paragraph APA Citation Rule</span>
+        </label>
+      </div>
+
+      <div class="flex justify-end gap-2 pt-2 border-t border-slate-200 dark:border-slate-800">
+        <button id="btn-save-settings" type="button" class="px-4 py-2 rounded-xl text-xs font-semibold bg-indigo-600 hover:bg-indigo-700 text-white transition">Save Settings</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Custom Criterion Modal -->
+  <div id="criterion-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-950/60 backdrop-blur-sm p-4">
+    <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl max-w-md w-full p-5 shadow-xl space-y-3">
+      <div class="flex items-center justify-between">
+        <h3 class="text-sm font-bold">Add Custom Cross-Check Rule</h3>
+        <button id="btn-close-criterion" type="button" class="p-1 rounded-lg hover:bg-slate-100 dark:hover:bg-slate-800">
+          <i data-lucide="x" class="w-4 h-4"></i>
+        </button>
+      </div>
+      <input id="input-custom-criterion" type="text" placeholder="e.g., Include PEEL structure with 3 paragraphs per criterion" class="w-full px-3 py-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-950 text-xs focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+      <div class="flex justify-end gap-2">
+        <button id="btn-save-criterion" type="button" class="px-4 py-2 rounded-xl text-xs font-semibold bg-indigo-600 hover:bg-indigo-700 text-white transition">Add Rule</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    try {
+      if (window.pdfjsLib) {
+        pdfjsLib.GlobalWorkerOptions.workerSrc = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
+      }
+    } catch (e) {}
+
+    // ===================== CONSTANTS =====================
+    const MAX_BATCH_FILES = 30;
+
+    const STOP_WORDS = new Set([
+      'the','be','to','of','and','a','in','that','have','i','it','for','not','on','with','he','as','you','do','at',
+      'this','but','his','by','from','they','we','say','her','she','or','an','will','my','one','all','would','there',
+      'their','what','so','up','out','if','about','who','get','which','go','me','when','make','can','like','time','no',
+      'just','him','know','take','into','year','your','good','some','could','them','see','other','than','then','now',
+      'look','only','come','its','over','think','also','back','after','use','two','how','our','work','first','well',
+      'way','even','new','want','because','any','these','give','day','most','us','are','is','was','were','been','has',
+      'had','does','did','should','must','may','might','such','each','very','more','much','many','between','through',
+      'during','before','under','above','below','using','used','within','across','both','while','where','those','being'
+    ]);
+
+    const AI_CLICHES = [
+      'delve','delves','delving','tapestry','testament','pivotal','crucial role','paramount','realm','foster','fostering',
+      'landscape','ever-evolving','underscore','underscores','multifaceted','nuanced','comprehensive','holistic','synergy',
+      'synergistic','leverage','leveraging','utilize','utilizing','streamline','transformative','game-changer','paradigm',
+      'moreover','furthermore','in conclusion','it is important to note','it is worth noting','in today\'s fast-paced',
+      'in the realm of','a testament to','plays a vital role','cannot be overstated','serves as a','pave the way',
+      'paving the way','cutting-edge','seamless','seamlessly','robust','intricate','embark','navigating the complexities','at the forefront'
+    ];
+
+    // Smart Humanizer Replacement Map (Simple Academic English)
+    const HUMANIZE_MAP = [
+      [/\bit is important to note that\s*/gi, ''],
+      [/\bit is worth noting that\s*/gi, ''],
+      [/\bin today['’]s fast-paced digital landscape,?\s*/gi, 'in modern digital markets, '],
+      [/\bin today['’]s fast-paced\s*/gi, 'in modern '],
+      [/\bmoreover,\s*/gi, 'In addition, '],
+      [/\bfurthermore,\s*/gi, 'Also, '],
+      [/\bplays a vital role in\b/gi, 'helps with'],
+      [/\bplays a crucial role in\b/gi, 'supports'],
+      [/\bcannot be overstated\b/gi, 'is significant'],
+      [/\bpaving the way for\b/gi, 'supporting'],
+      [/\bpave the way for\b/gi, 'support'],
+      [/\ba testament to\b/gi, 'clear evidence of'],
+      [/\bin the realm of\b/gi, 'in'],
+      [/\bleveraging\b/gi, 'using'],
+      [/\bleverage\b/gi, 'use'],
+      [/\butilizing\b/gi, 'using'],
+      [/\butilize\b/gi, 'use'],
+      [/\bfostering\b/gi, 'building'],
+      [/\bfoster\b/gi, 'build'],
+      [/\bunderscores\b/gi, 'shows'],
+      [/\bunderscore\b/gi, 'show'],
+      [/\bmultifaceted and holistic\b/gi, 'practical'],
+      [/\bmultifaceted\b/gi, 'varied'],
+      [/\bholistic\b/gi, 'complete'],
+      [/\bseamless\b/gi, 'smooth'],
+      [/\bseamlessly\b/gi, 'smoothly'],
+      [/\brobust\b/gi, 'strong'],
+      [/\btransformative paradigm shift\b/gi, 'major change'],
+      [/\btransformative\b/gi, 'major'],
+      [/\bparadigm\b/gi, 'model'],
+      [/\bdelve into\b/gi, 'examine'],
+      [/\bdelving into\b/gi, 'examining'],
+      [/\bdelve\b/gi, 'examine'],
+      [/\bcutting-edge\b/gi, 'modern'],
+      [/\bparamount\b/gi, 'essential'],
+      [/\bpivotal\b/gi, 'key'],
+      [/\bcomprehensive\b/gi, 'detailed'],
+      [/\bstreamline\b/gi, 'simplify']
+    ];
+
+    const PASSIVE_REGEX = /\b(is|are|was|were|be|been|being)\s+([a-z]+ed|written|driven|shown|known|made|built|done|given|taken|seen|found|used)\b/gi;
+
+    const SAMPLE_BRIEF = `Unit: Digital Marketing Management for Tourism and Hospitality (Word Limit: 1500 words)
+
+Task Requirements & Assessment Criteria:
+1.1 Explain the role of digital marketing channels (SEO, social media, email marketing, and OTA platforms) in modern hospitality businesses.
+1.2 Evaluate how customer data analytics and personalization improve guest booking conversion rates.
+2.1 Analyse the impact of online reviews and reputation management on hotel brand trust.
+2.2 Assess mobile-first booking strategies and user experience (UX) optimization for luxury and boutique hotels.
+3.1 Recommend a measurable KPI framework (ROAS, CAC, Direct Booking Ratio) for a 6-month digital campaign.
+
+OTHM Formatting Rules:
+- Use PEEL paragraph structure with simple academic English.
+- Place APA 7th in-text citations (2022-2026) at the end of paragraphs.
+- Include Harvard reference list with verified HTTPS links.`;
+
+    const SAMPLE_FILES = [
+      {
+        id: 'file_sample_1',
+        name: 'Task1_Digital_Channels_Analytics.docx',
+        text: `Assignment Cover Sheet
+Learner Name: AHMED SHAHRIAR
+Study Centre Name: AIMS Academy (Bangladesh)
+Qualification Title: OTHM Level 5 Extended Diploma in Tourism and Hospitality Management
+Unit Title: Digital Marketing Management for Tourism and Hospitality
+Declaration of authenticity: I declare that the attached submission is my own original work. No significant part of it has been submitted for any other assignment.
+
+Table of Contents
+Introduction ................................ 1
+1.1 Role of Digital Marketing Channels ...... 2
+
+Learning Outcome 1: Understand the role of digital marketing in tourism and hospitality
+1.1 Explain the role of digital marketing channels (SEO, social media, email marketing, and OTA platforms) in modern hospitality businesses.
+Digital marketing channels have changed how hotels attract and keep international guests. Search engine optimization helps boutique hotels capture high-intent travelers before they book through third-party online travel agencies. Targeted email campaigns also encourage repeat bookings at a much lower cost than paid ads (Kotler et al., 2023).
+
+Moreover, it is important to note that in today's fast-paced digital landscape, leveraging customer data analytics plays a vital role in fostering seamless personalization across the guest journey. Furthermore, this multifaceted and holistic approach underscores a transformative paradigm shift that cannot be overstated, paving the way for robust booking conversion rates (Smith & Rahman, 2024).
+
+Social media platforms such as Instagram and TikTok (Chaffey, 2019) allow hospitality teams to share authentic guest stories instead of static brochures. When properties pair short-form video with direct booking links, younger travelers move from discovery to reservation with fewer drop-offs (Buhalis, 2024).
+
+References:
+Kotler, P., Bowen, J. & Baloglu, S. (2023) Marketing for Hospitality and Tourism. Available at: https://www.pearson.com/en-us/subject-catalog/p/marketing-for-hospitality-and-tourism`
+      },
+      {
+        id: 'file_sample_2',
+        name: 'Task2_Online_Reviews_MobileUX.docx',
+        text: `Online guest reviews directly shape booking trust because travelers weigh peer photos and recent service feedback more heavily than official star ratings. When hotel managers respond promptly and specifically to negative feedback on TripAdvisor or Google Reviews, prospective guests perceive stronger service recovery and higher reliability (Chaffey, 2022).
+
+For mobile-first booking, slow checkout pages remain a primary reason travelers abandon reservations on smartphones. Simplifying room comparison tables, enabling digital wallets, and reducing form fields directly lifts direct mobile bookings for luxury and boutique hotels (Buhalis, 2024).
+
+Consistent reputation management also helps hotels spot operational weaknesses early. By tracking recurring review themes every week, front office managers can resolve check-in delays before ratings drop across major booking platforms.
+
+References:
+Chaffey, D. (2022) Digital Marketing: Strategy, Implementation and Practice. Available at: https://www.smartinsights.com/digital-marketing-strategy/`
+      },
+      {
+        id: 'file_sample_3',
+        name: 'Task3_KPI_Campaign_Framework.docx',
+        text: `To measure digital campaign performance over six months, hotel managers should track Return on Ad Spend (ROAS), Customer Acquisition Cost (CAC), and the Direct Booking Ratio against OTA commission fees. Clear monthly dashboards ensure marketing budgets shift toward profitable channels quickly (UNWTO, 2025).
+
+Online guest reviews directly shape booking trust because travelers weigh peer photos and recent service feedback more heavily than official star ratings. Setting a weekly response-time KPI under 24 hours keeps brand reputation aligned with paid acquisition goals (Kotler et al., 2023).
+
+References:
+UNWTO (2025) World Tourism Barometer and Digital Insights. Available at: https://www.unwto.org/tourism-data`
+      }
+    ];
+
+    const SAMPLE_SOURCE = {
+      id: 'src_sample_1',
+      title: 'Hospitality Analytics Journal Excerpt (2024)',
+      text: 'Online guest reviews directly shape booking trust because travelers weigh peer photos and recent service feedback more heavily than official star ratings. Hospitality brands that monitor TripAdvisor and Google Reviews consistently achieve stronger occupancy.'
+    };
+
+    // ===================== STATE =====================
+    const state = {
+      liveMode: true,
+      activeInputTab: 'files',
+      activeResultTab: 'batch',
+      diagFilter: 'all',
+      briefText: '',
+      targetWords: null,
+      customCriteria: [],
+      files: [], // [{ id, name, text }] up to 30
+      activeFileId: null,
+      sources: [], // [{ id, title, text }]
+      compareBrief: true,
+      compareBatch: true,
+      briefCheckAllFiles: true,
+      bodyFilter: {
+        enabled: true,
+        excludeCover: true,
+        excludeToc: true,
+        excludeHeadings: true,
+        excludeRefs: true,
+        excludeFormulas: true
+      },
+      settings: {
+        geminiKey: '',
+        minCitationYear: 2022,
+        shingleSize: 5,
+        enforceEndCite: true
+      },
+      batchResults: new Map(), // fileId -> { briefAudit, aiAudit, plagAudit, styleAudit, othmAudit, issues, grade, readiness }
+      combinedBriefAudit: null,
+      aiChart: null
+    };
+
+    // ===================== UTILITIES =====================
+    function showToast(message, type = 'info') {
+      const container = document.getElementById('toast-container');
+      const el = document.createElement('div');
+      const colors = {
+        info: 'bg-slate-900 text-white dark:bg-slate-100 dark:text-slate-900',
+        success: 'bg-emerald-600 text-white',
+        error: 'bg-rose-600 text-white'
+      };
+      el.className = `pointer-events-auto px-3.5 py-2 rounded-xl text-xs font-semibold shadow-lg transition-all duration-200 ${colors[type] || colors.info}`;
+      el.textContent = message;
+      container.appendChild(el);
+      setTimeout(() => {
+        el.style.opacity = '0';
+        setTimeout(() => el.remove(), 220);
+      }, 2600);
+    }
+
+    function escapeHtml(str) {
+      return String(str)
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#39;');
+    }
+
+    function tokenizeWords(text) {
+      return (text.toLowerCase().match(/[a-z0-9]+(?:'[a-z]+)?/g) || []);
+    }
+
+    function extractKeywords(text) {
+      const words = tokenizeWords(text);
+      const counts = {};
+      for (const w of words) {
+        if (w.length < 3 || STOP_WORDS.has(w) || /^\d+$/.test(w)) continue;
+        counts[w] = (counts[w] || 0) + 1;
+      }
+      return Object.entries(counts).sort((a, b) => b[1] - a[1]).map(([w]) => w);
+    }
+
+    function splitSentences(text) {
+      const clean = text.replace(/\r\n/g, '\n').trim();
+      if (!clean) return [];
+      const raw = clean.match(/[^.!?\n]+(?:[.!?]+|$)/g) || [];
+      return raw.map(s => s.trim()).filter(s => s.length > 0);
+    }
+
+    function countSyllables(word) {
+      const w = word.toLowerCase().replace(/[^a-z]/g, '');
+      if (w.length <= 3) return 1;
+      const trimmed = w.replace(/(?:[^laeiouy]es|ed|[^laeiouy]e)$/, '').replace(/^y/, '');
+      const matches = trimmed.match(/[aeiouy]{1,2}/g);
+      return matches ? Math.max(1, matches.length) : 1;
+    }
+
+    function getActiveFile() {
+      return state.files.find(f => f.id === state.activeFileId) || state.files[0] || null;
+    }
+
+    function smartHumanizeSentence(sentence) {
+      let out = sentence;
+      for (const [regex, rep] of HUMANIZE_MAP) {
+        out = out.replace(regex, rep);
+      }
+      out = out.replace(/\s{2,}/g, ' ').trim();
+      if (out.length > 0) {
+        out = out.charAt(0).toUpperCase() + out.slice(1);
+      }
+      return out;
+    }
+
+    // ===================== FILE PARSING =====================
+    async function extractTextFromFile(file) {
+      const name = file.name.toLowerCase();
+      if (name.endsWith('.txt') || name.endsWith('.md')) {
+        return await file.text();
+      }
+      if (name.endsWith('.docx')) {
+        if (!window.mammoth) throw new Error('DOCX parser is loading.');
+        const buf = await file.arrayBuffer();
+        const res = await mammoth.extractRawText({ arrayBuffer: buf });
+        return res.value || '';
+      }
+      if (name.endsWith('.pdf')) {
+        if (!window.pdfjsLib) throw new Error('PDF parser is loading.');
+        const buf = await file.arrayBuffer();
+        const pdf = await pdfjsLib.getDocument({ data: buf }).promise;
+        let fullText = '';
+        for (let i = 1; i <= pdf.numPages; i++) {
+          const page = await pdf.getPage(i);
+          const content = await page.getTextContent();
+          fullText += content.items.map(it => it.str).join(' ') + '\n\n';
+        }
+        return fullText.trim();
+      }
+      throw new Error(`Unsupported format: ${file.name}`);
+    }
+
+    // ===================== BRIEF ENGINE =====================
+    function parseBrief(briefText, customCriteria) {
+      const lines = briefText.split(/\n+/).map(l => l.trim()).filter(Boolean);
+      const criteria = [];
+      let detectedWordLimit = null;
+
+      const wcMatch = briefText.match(/(?:word\s*(?:limit|count|target)?\s*[:\-]?\s*|\b)(\d{1,2},?\d{3}|\d{3,4})\s*(?:-|\s)?words?\b/i);
+      if (wcMatch) {
+        detectedWordLimit = parseInt(wcMatch[1].replace(/,/g, ''), 10);
+      }
+
+      const criterionPattern = /^(?:(?:LO|AC|Task|Part|Section|Q|Question)?\s*\d+(?:\.\d+)*[:.)\-]?\s+|[-•*]\s+)(.+)$/i;
+      lines.forEach((line, idx) => {
+        const m = line.match(criterionPattern);
+        if (m && m[1].trim().length >= 12) {
+          criteria.push({ id: `brief_${idx}`, label: line.slice(0, 140), text: m[1].trim(), isCustom: false });
+        }
+      });
+
+      if (criteria.length === 0 && briefText.trim().length > 20) {
+        splitSentences(briefText).slice(0, 10).forEach((sent, idx) => {
+          if (sent.length >= 15) {
+            criteria.push({ id: `brief_s_${idx}`, label: sent.slice(0, 120), text: sent, isCustom: false });
+          }
+        });
+      }
+
+      customCriteria.forEach((c, idx) => {
+        criteria.push({ id: `custom_${idx}`, label: c, text: c, isCustom: true });
+      });
+
+      return { criteria, detectedWordLimit };
+    }
+
+    function runBriefCrossCheck(briefText, textToCheck, customCriteria) {
+      const { criteria, detectedWordLimit } = parseBrief(briefText, customCriteria);
+      const draftWords = tokenizeWords(textToCheck);
+      const draftSet = new Set(draftWords);
+      const draftStems = new Set(draftWords.filter(w => w.length >= 4).map(w => w.slice(0, 5)));
+
+      const results = criteria.map(c => {
+        const kws = extractKeywords(c.text).slice(0, 10);
+        if (kws.length === 0) return { ...c, score: 0, matched: [], missing: [], status: 'missing' };
+        const matched = [], missing = [];
+        for (const kw of kws) {
+          if (draftSet.has(kw) || (kw.length >= 5 && draftStems.has(kw.slice(0, 5)))) matched.push(kw);
+          else missing.push(kw);
+        }
+        const score = Math.round((matched.length / kws.length) * 100);
+        const status = score >= 60 ? 'covered' : score >= 30 ? 'partial' : 'missing';
+        return { ...c, score, matched, missing, status };
+      });
+
+      const avgScore = results.length > 0 ? Math.round(results.reduce((a, r) => a + r.score, 0) / results.length) : 0;
+      return {
+        results,
+        avgScore,
+        detectedWordLimit,
+        covered: results.filter(r => r.status === 'covered').length,
+        partial: results.filter(r => r.status === 'partial').length,
+        missing: results.filter(r => r.status === 'missing').length
+      };
+    }
+
+    // ===================== AI STYLOMETRY ENGINE =====================
+    function runAIDetection(draftText) {
+      const sentences = splitSentences(draftText);
+      const words = tokenizeWords(draftText);
+      if (words.length < 15 || sentences.length === 0) {
+        return {
+          aiPercent: 0,
+          label: 'Too Short',
+          signals: { burstiness: 0, diversity: 0, clicheDensity: 0, uniformity: 0, passiveHedging: 0 },
+          sentenceScores: [],
+          clichesFound: []
+        };
+      }
+
+      const lowerDraft = draftText.toLowerCase();
+      const clichesFound = [];
+      let totalClicheHits = 0;
+      for (const phrase of AI_CLICHES) {
+        const regex = new RegExp(`\\b${phrase.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}\\b`, 'gi');
+        const m = lowerDraft.match(regex);
+        if (m && m.length > 0) {
+          clichesFound.push({ phrase, count: m.length });
+          totalClicheHits += m.length;
+        }
+      }
+
+      const sentLengths = sentences.map(s => tokenizeWords(s).length).filter(n => n > 0);
+      const meanLen = sentLengths.reduce((a, b) => a + b, 0) / Math.max(1, sentLengths.length);
+      const variance = sentLengths.reduce((acc, n) => acc + Math.pow(n - meanLen, 2), 0) / Math.max(1, sentLengths.length);
+      const cv = meanLen > 0 ? Math.sqrt(variance) / meanLen : 0;
+      const burstinessRisk = Math.max(0, Math.min(100, Math.round((1 - Math.min(cv, 0.7) / 0.7) * 100)));
+
+      const uniqueWords = new Set(words).size;
+      const rootTTR = uniqueWords / Math.sqrt(words.length);
+      const diversityRisk = Math.max(0, Math.min(100, Math.round((1 - Math.min(Math.max(rootTTR - 4, 0), 7) / 7) * 85)));
+
+      const clichePer100 = (totalClicheHits / Math.max(1, words.length)) * 100;
+      const clicheRisk = Math.min(100, Math.round(clichePer100 * 32));
+
+      const midBand = sentLengths.filter(n => n >= 17 && n <= 28).length / Math.max(1, sentLengths.length);
+      const uniformityRisk = Math.min(100, Math.round(midBand * 100));
+
+      const passiveMatches = (draftText.match(PASSIVE_REGEX) || []).length;
+      const passiveRisk = Math.min(100, Math.round((passiveMatches / Math.max(1, sentences.length)) * 90));
+
+      // Map each sentence to its paragraph index
+      const paragraphs = draftText.split(/\n\s*\n/).map(p => p.trim()).filter(Boolean);
+      const sentenceScores = [];
+      let globalIdx = 0;
+
+      paragraphs.forEach((para, pIdx) => {
+        const pSents = splitSentences(para);
+        pSents.forEach((sent, sInPara) => {
+          const sWords = tokenizeWords(sent);
+          const sLen = sWords.length;
+          const sLower = sent.toLowerCase();
+          const reasons = [];
+          let sScore = 18;
+
+          const hitPhrases = [];
+          for (const phrase of AI_CLICHES) {
+            const r = new RegExp(`\\b${phrase.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}\\b`, 'i');
+            if (r.test(sLower)) hitPhrases.push(phrase);
+          }
+          if (hitPhrases.length > 0) {
+            sScore += Math.min(55, hitPhrases.length * 26);
+            reasons.push(`AI buzzwords: "${hitPhrases.slice(0, 3).join('", "')}"`);
+          }
+          if (/^(moreover|furthermore|additionally|consequently|in conclusion|overall|ultimately|notably|importantly),/i.test(sent.trim())) {
+            sScore += 18;
+            reasons.push('Robotic transition opener');
+          }
+          if (sLen >= 18 && sLen <= 28 && Math.abs(sLen - meanLen) < 5) {
+            sScore += 14;
+            reasons.push(`Uniform AI cadence (${sLen} words)`);
+          }
+          if (PASSIVE_REGEX.test(sent)) {
+            PASSIVE_REGEX.lastIndex = 0;
+            sScore += 10;
+            reasons.push('Passive voice construction');
+          }
+          if (/\b(don't|can't|won't|it's|that's|we're)\b/i.test(sent)) sScore -= 18;
+          if (sLen > 0 && sLen <= 11) sScore -= 10;
+
+          sScore = Math.max(5, Math.min(98, sScore));
+          const level = sScore >= 60 ? 'ai' : sScore >= 38 ? 'mixed' : 'human';
+          const suggested = smartHumanizeSentence(sent);
+          const tip = level === 'ai'
+            ? 'Replace formal AI buzzwords with plain verbs and vary sentence length.'
+            : level === 'mixed'
+              ? 'Simplify the transition opener or split into two natural sentences.'
+              : 'Looks natural and human-written.';
+
+          sentenceScores.push({
+            idx: globalIdx++,
+            paraNum: pIdx + 1,
+            sentNum: sInPara + 1,
+            text: sent,
+            score: sScore,
+            level,
+            reasons,
+            suggested,
+            hasAutoFix: suggested !== sent,
+            tip
+          });
+        });
+      });
+
+      const sentAvg = sentenceScores.reduce((a, s) => a + s.score, 0) / Math.max(1, sentenceScores.length);
+      const aiPercent = Math.max(0, Math.min(99, Math.round(
+        clicheRisk * 0.30 +
+        burstinessRisk * 0.20 +
+        uniformityRisk * 0.15 +
+        diversityRisk * 0.10 +
+        passiveRisk * 0.05 +
+        sentAvg * 0.20
+      )));
+      const label = aiPercent >= 60 ? 'High AI Risk' : aiPercent >= 35 ? 'Mixed Signals' : 'Human-Like';
+
+      return {
+        aiPercent,
+        label,
+        signals: { burstiness: burstinessRisk, diversity: diversityRisk, clicheDensity: clicheRisk, uniformity: uniformityRisk, passiveHedging: passiveRisk },
+        sentenceScores,
+        clichesFound: clichesFound.sort((a, b) => b.count - a.count)
+      };
+    }
+
+    // ===================== BODY-TEXT ONLY FILTER ENGINE =====================
+    function extractCleanBodyText(rawText, bf) {
+      if (!bf || !bf.enabled) {
+        return { cleanText: rawText, strippedLines: [], bodyWordCount: tokenizeWords(rawText).length, rawWordCount: tokenizeWords(rawText).length };
+      }
+      const lines = rawText.replace(/\r\n/g, '\n').split('\n');
+      const kept = [];
+      const strippedLines = [];
+      let inRefs = false;
+      let inToc = false;
+
+      const coverRegex = /^(assignment cover sheet|learner name|learner registration|study centre|qualification title|unit reference|unit title|word count|submission date|declaration of authenticity|i declare that the attached submission|i acknowledge that my assignment|i understand that failure to meet|learner signature|tutor signature|student name|student id|othm level|date:|signature:)/i;
+      const tocHeaderRegex = /^(table of contents|contents)\s*$/i;
+      const tocEntryRegex = /(\.{3,}|\s{2,}\d{1,3}\s*$|page\s*no\.?$)/i;
+      const headingRegex = /^(?:learning outcome\s*\d+|lo\s*\d+|ac\s*\d+(?:\.\d+)?|task\s*\d+|part\s*\d+|section\s*\d+|\d+(?:\.\d+)+\s+[A-Z]|introduction\s*$|conclusion\s*$)/i;
+      const refHeaderRegex = /^(references|bibliography|reference list)\s*:?\s*$/i;
+      const formulaRegex = /^.{0,45}=.{1,60}(?:×|x|\*|\/|\+|\-|100|%)/i;
+
+      for (let i = 0; i < lines.length; i++) {
+        const line = lines[i];
+        const trimmed = line.trim();
+        if (!trimmed) {
+          if (!inRefs) kept.push('');
+          continue;
+        }
+
+        if (bf.excludeRefs && refHeaderRegex.test(trimmed)) {
+          inRefs = true;
+          strippedLines.push({ reason: 'References', text: trimmed });
+          continue;
+        }
+        if (inRefs) {
+          strippedLines.push({ reason: 'References', text: trimmed.slice(0, 110) });
+          continue;
+        }
+
+        if (bf.excludeToc && tocHeaderRegex.test(trimmed)) {
+          inToc = true;
+          strippedLines.push({ reason: 'TOC', text: trimmed });
+          continue;
+        }
+        if (inToc) {
+          if (tocEntryRegex.test(trimmed) || trimmed.length < 75) {
+            strippedLines.push({ reason: 'TOC', text: trimmed });
+            continue;
+          } else {
+            inToc = false;
+          }
+        }
+
+        if (bf.excludeCover && coverRegex.test(trimmed)) {
+          strippedLines.push({ reason: 'Cover/Decl', text: trimmed.slice(0, 110) });
+          continue;
+        }
+
+        if (bf.excludeHeadings && headingRegex.test(trimmed) && trimmed.length <= 180) {
+          strippedLines.push({ reason: 'LO/Heading', text: trimmed });
+          continue;
+        }
+
+        if (bf.excludeFormulas && formulaRegex.test(trimmed) && tokenizeWords(trimmed).length <= 18) {
+          strippedLines.push({ reason: 'Formula', text: trimmed });
+          continue;
+        }
+
+        kept.push(line);
+      }
+
+      const cleanText = kept.join('\n').replace(/\n{3,}/g, '\n\n').trim();
+      return {
+        cleanText,
+        strippedLines,
+        bodyWordCount: tokenizeWords(cleanText).length,
+        rawWordCount: tokenizeWords(rawText).length
+      };
+    }
+
+    // ===================== PLAGIARISM + CROSS-FILE ENGINE =====================
+    function buildShingleSet(text, n) {
+      const words = tokenizeWords(text);
+      const set = new Set();
+      for (let i = 0; i <= words.length - n; i++) {
+        set.add(words.slice(i, i + n).join(' '));
+      }
+      return set;
+    }
+
+    function runPlagiarismCheck(fileObj, briefText, sources, otherFiles, compareBrief, compareBatch, n) {
+      const bodyInfo = extractCleanBodyText(fileObj.text, state.bodyFilter);
+      const draftText = state.bodyFilter.enabled ? bodyInfo.cleanText : fileObj.text;
+      const draftWords = tokenizeWords(draftText);
+      if (draftWords.length < n) {
+        return { totalPct: 0, fullDocPct: 0, sourcePct: 0, batchPct: 0, briefPct: 0, selfPct: 0, wordFlags: [], draftWords, verifySentences: [], matchedSpans: [], bodyInfo };
+      }
+
+      const sourceShingles = new Map();
+      for (const src of sources) {
+        for (const sh of buildShingleSet(src.text, n)) {
+          if (!sourceShingles.has(sh)) sourceShingles.set(sh, src.title);
+        }
+      }
+
+      const batchShingles = new Map();
+      if (compareBatch) {
+        for (const other of otherFiles) {
+          if (other.id === fileObj.id) continue;
+          const otherText = state.bodyFilter.enabled ? extractCleanBodyText(other.text, state.bodyFilter).cleanText : other.text;
+          for (const sh of buildShingleSet(otherText, n)) {
+            if (!batchShingles.has(sh)) batchShingles.set(sh, other.name);
+          }
+        }
+      }
+
+      const briefShingles = compareBrief ? buildShingleSet(briefText, n) : new Set();
+      const seenInternal = new Map();
+      const wordFlags = new Array(draftWords.length).fill(null);
+
+      for (let i = 0; i <= draftWords.length - n; i++) {
+        const sh = draftWords.slice(i, i + n).join(' ');
+        if (sourceShingles.has(sh)) {
+          for (let k = i; k < i + n; k++) wordFlags[k] = { type: 'source', label: sourceShingles.get(sh) };
+        } else if (batchShingles.has(sh)) {
+          for (let k = i; k < i + n; k++) {
+            if (!wordFlags[k]) wordFlags[k] = { type: 'batch', label: batchShingles.get(sh) };
+          }
+        } else if (briefShingles.has(sh)) {
+          for (let k = i; k < i + n; k++) {
+            if (!wordFlags[k]) wordFlags[k] = { type: 'brief', label: 'Assignment Brief' };
+          }
+        } else {
+          if (seenInternal.has(sh) && i - seenInternal.get(sh) >= n) {
+            for (let k = i; k < i + n; k++) {
+              if (!wordFlags[k]) wordFlags[k] = { type: 'self', label: 'Repeated Passage' };
+            }
+          } else {
+            seenInternal.set(sh, i);
+          }
+        }
+      }
+
+      let srcHits = 0, batchHits = 0, briefHits = 0, selfHits = 0;
+      const matchedSpans = [];
+      let i = 0;
+      while (i < draftWords.length) {
+        const f = wordFlags[i];
+        if (!f) { i++; continue; }
+        const type = f.type, label = f.label;
+        const start = i;
+        const chunk = [];
+        while (i < draftWords.length && wordFlags[i] && wordFlags[i].type === type) {
+          chunk.push(draftWords[i]);
+          if (type === 'source') srcHits++;
+          else if (type === 'batch') batchHits++;
+          else if (type === 'brief') briefHits++;
+          else if (type === 'self') selfHits++;
+          i++;
+        }
+        if (chunk.length >= n) {
+          matchedSpans.push({ type, label, excerpt: chunk.join(' '), wordIndex: start });
+        }
+      }
+
+      const totalWords = Math.max(1, draftWords.length);
+      const sourcePct = Math.round((srcHits / totalWords) * 100);
+      const batchPct = Math.round((batchHits / totalWords) * 100);
+      const briefPct = Math.round((briefHits / totalWords) * 100);
+      const selfPct = Math.round((selfHits / totalWords) * 100);
+      const totalPct = Math.min(100, Math.round(((srcHits + batchHits + briefHits + selfHits) / totalWords) * 100));
+
+      const verifySentences = splitSentences(draftText)
+        .filter(s => tokenizeWords(s).length >= 10 && !/^https?:\/\//i.test(s))
+        .sort((a, b) => b.length - a.length)
+        .slice(0, 6);
+
+      // Also compute quick full-document similarity when Body-Only is enabled for direct comparison
+      let fullDocPct = totalPct;
+      if (state.bodyFilter.enabled && bodyInfo.strippedLines.length > 0) {
+        const rawWords = tokenizeWords(fileObj.text);
+        let rawHits = 0;
+        const fullBatchShingles = new Set();
+        if (compareBatch) {
+          for (const other of otherFiles) {
+            if (other.id === fileObj.id) continue;
+            for (const sh of buildShingleSet(other.text, n)) fullBatchShingles.add(sh);
+          }
+        }
+        const rawFlags = new Array(rawWords.length).fill(false);
+        for (let j = 0; j <= rawWords.length - n; j++) {
+          const sh = rawWords.slice(j, j + n).join(' ');
+          if (sourceShingles.has(sh) || fullBatchShingles.has(sh) || briefShingles.has(sh)) {
+            for (let k = j; k < j + n; k++) rawFlags[k] = true;
+          }
+        }
+        rawHits = rawFlags.filter(Boolean).length;
+        fullDocPct = Math.min(100, Math.round((rawHits / Math.max(1, rawWords.length)) * 100));
+      }
+
+      return { totalPct, fullDocPct, sourcePct, batchPct, briefPct, selfPct, wordFlags, draftWords, verifySentences, matchedSpans, bodyInfo };
+    }
+
+    // ===================== OTHM PEEL & CITATIONS ENGINE =====================
+    function runOTHMAndStyleAudit(draftText, minYear, enforceEndCite) {
+      const words = tokenizeWords(draftText);
+      const sentences = splitSentences(draftText);
+      const rawParagraphs = draftText.split(/\n\s*\n/).map(p => p.trim()).filter(Boolean);
+      const bodyParagraphs = rawParagraphs.filter(p => !/^references:?/i.test(p) && !/^https?:\/\//i.test(p) && tokenizeWords(p).length >= 20);
+
+      const totalSyllables = words.reduce((acc, w) => acc + countSyllables(w), 0);
+      const avgSentLen = sentences.length > 0 ? words.length / sentences.length : 0;
+      const avgSylPerWord = words.length > 0 ? totalSyllables / words.length : 0;
+      const fkGrade = words.length >= 10 ? Math.max(1, +(0.39 * avgSentLen + 11.8 * avgSylPerWord - 15.59).toFixed(1)) : 0;
+
+      // Citation extraction with position check (End-of-Paragraph vs Mid-Paragraph)
+      const citeRegex = /\(([A-Z][A-Za-z&.\-\s]+?,\s*(?:19|20)\d{2}[a-z]?(?:;\s*[A-Z][A-Za-z&.\-\s]+?,\s*(?:19|20)\d{2}[a-z]?)*)\)/g;
+      const citations = [];
+      let midParaCites = 0;
+      let outdatedCites = 0;
+      let uncitedBodyParas = [];
+
+      bodyParagraphs.forEach((para, idx) => {
+        const paraCites = [];
+        let m;
+        citeRegex.lastIndex = 0;
+        while ((m = citeRegex.exec(para)) !== null) {
+          const raw = m[0];
+          const endIdx = m.index + raw.length;
+          const tail = para.slice(endIdx).trim();
+          const isEndOfPara = tail.length <= 3; // e.g. just "." or ""
+          const years = (raw.match(/(?:19|20)\d{2}/g) || []).map(Number);
+          const oldest = years.length ? Math.min(...years) : null;
+          const isRecent = oldest !== null ? oldest >= minYear : true;
+          if (!isEndOfPara) midParaCites++;
+          if (!isRecent) outdatedCites++;
+          const cObj = { raw, years, isRecent, isEndOfPara, paraNum: idx + 1 };
+          citations.push(cObj);
+          paraCites.push(cObj);
+        }
+        if (paraCites.length === 0) {
+          uncitedBodyParas.push({ paraNum: idx + 1, preview: para.slice(0, 110) });
+        }
+      });
+
+      const urls = Array.from(new Set(draftText.match(/https?:\/\/[^\s)<>]+/gi) || []));
+      const hasRefSection = /\breferences\b/i.test(draftText);
+
+      // OTHM Compliance Score
+      const checks = [
+        {
+          id: 'recent_cites',
+          title: `Recent APA Citations (${minYear}–2026)`,
+          pass: citations.length > 0 && outdatedCites === 0,
+          detail: citations.length === 0 ? 'No in-text citations found' : outdatedCites > 0 ? `${outdatedCites} citation(s) older than ${minYear}` : `All ${citations.length} citations are recent`
+        },
+        {
+          id: 'end_of_para',
+          title: 'End-of-Paragraph Citation Placement',
+          pass: !enforceEndCite || (citations.length > 0 && midParaCites === 0),
+          detail: midParaCites > 0 ? `${midParaCites} mid-paragraph citation(s) detected` : 'Clean end-of-paragraph placement'
+        },
+        {
+          id: 'uncited_paras',
+          title: 'All Body Paragraphs Cited',
+          pass: bodyParagraphs.length > 0 && uncitedBodyParas.length === 0,
+          detail: uncitedBodyParas.length > 0 ? `${uncitedBodyParas.length} body paragraph(s) missing citation` : `All ${bodyParagraphs.length} body paragraphs cited`
+        },
+        {
+          id: 'harvard_https',
+          title: 'Harvard Reference List + HTTPS Links',
+          pass: hasRefSection && urls.length > 0,
+          detail: hasRefSection ? `${urls.length} HTTPS reference link(s) detected` : 'Missing "References" section or HTTPS URLs'
+        }
+      ];
+
+      const othmScore = Math.round((checks.filter(c => c.pass).length / checks.length) * 100);
+
+      const freq = {};
+      for (const w of words) {
+        if (w.length < 4 || STOP_WORDS.has(w) || /^\d+$/.test(w)) continue;
+        freq[w] = (freq[w] || 0) + 1;
+      }
+      const topWords = Object.entries(freq).sort((a, b) => b[1] - a[1]).slice(0, 14);
+
+      return {
+        wordCount: words.length,
+        sentenceCount: sentences.length,
+        paragraphCount: bodyParagraphs.length,
+        avgSentLen: +avgSentLen.toFixed(1),
+        fkGrade,
+        readTimeMin: Math.max(1, Math.ceil(words.length / 220)),
+        citations,
+        midParaCites,
+        outdatedCites,
+        uncitedBodyParas,
+        urls,
+        hasRefSection,
+        checks,
+        othmScore,
+        topWords
+      };
+    }
+
+    // ===================== 4-PART AUTOMATED DIAGNOSIS BUILDER =====================
+    function buildDiagnosticIssues(fileObj, briefAudit, aiAudit, plagAudit, styleAudit) {
+      const issues = [];
+
+      // 1. AI Pattern Issues (with 1-click Auto-Fix!)
+      aiAudit.sentenceScores.forEach(s => {
+        if (s.level === 'ai' || (s.level === 'mixed' && s.hasAutoFix)) {
+          issues.push({
+            id: `ai_${s.idx}`,
+            category: 'ai',
+            severity: s.level === 'ai' ? 'high' : 'medium',
+            location: `Paragraph ${s.paraNum}, Sentence ${s.sentNum}`,
+            title: `AI-Pattern Flagged (${s.score}% AI Likelihood)`,
+            why: s.reasons.length ? s.reasons.join(' · ') : 'Uniform AI phrasing pattern.',
+            how: s.hasAutoFix
+              ? 'Robotic phrases replace kore simple academic English e rewrite korun (nicher 1-click Apply Fix button use korun).'
+              : s.tip,
+            originalText: s.text,
+            suggestedText: s.hasAutoFix ? s.suggested : null,
+            canApply: s.hasAutoFix
+          });
+        }
+      });
+
+      // 2. Plagiarism & Cross-File Matches
+      plagAudit.matchedSpans.slice(0, 8).forEach((m, idx) => {
+        const labelType = m.type === 'source' ? `Source Vault (${m.label})`
+          : m.type === 'batch' ? `Duplicate in Batch File (${m.label})`
+          : m.type === 'brief' ? 'Copied from Assignment Brief'
+          : 'Internal Self-Repetition';
+        issues.push({
+          id: `plag_${idx}`,
+          category: 'plag',
+          severity: m.type === 'source' || m.type === 'batch' ? 'high' : 'medium',
+          location: `Matched Phrase #${idx + 1} · ${labelType}`,
+          title: `${m.type === 'batch' ? 'Cross-File Duplicate' : 'Similarity Match'} Detected`,
+          why: `Exact ${state.settings.shingleSize}+ word sequence matches "${m.label}".`,
+          how: 'Ei ongsho-ti nijer bhashay paraphrase korun, sentence structure change korun, ebong dorkar hole proper APA citation din.',
+          originalText: m.excerpt,
+          suggestedText: null,
+          canApply: false
+        });
+      });
+
+      // 3. OTHM & Citation Issues
+      styleAudit.citations.forEach((c, idx) => {
+        if (!c.isRecent) {
+          issues.push({
+            id: `cite_old_${idx}`,
+            category: 'othm',
+            severity: 'high',
+            location: `Paragraph ${c.paraNum}`,
+            title: `Outdated Citation: ${c.raw}`,
+            why: `Publication year is older than your OTHM rule (${state.settings.minCitationYear}–2026).`,
+            how: `${state.settings.minCitationYear}–2026 er moddhe published kono recent journal/report diye ei citation replace korun.`,
+            originalText: c.raw,
+            suggestedText: null,
+            canApply: false
+          });
+        }
+        if (state.settings.enforceEndCite && !c.isEndOfPara) {
+          issues.push({
+            id: `cite_mid_${idx}`,
+            category: 'othm',
+            severity: 'medium',
+            location: `Paragraph ${c.paraNum}`,
+            title: `Mid-Paragraph Citation: ${c.raw}`,
+            why: 'OTHM formatting rule requires APA in-text citations at the end of the paragraph, not mid-sentence.',
+            how: `${c.raw} ke paragraph-er ekdom shesh sentence-er aage move kore din.`,
+            originalText: c.raw,
+            suggestedText: null,
+            canApply: false
+          });
+        }
+      });
+
+      styleAudit.uncitedBodyParas.forEach((p, idx) => {
+        issues.push({
+          id: `uncited_${idx}`,
+          category: 'othm',
+          severity: 'medium',
+          location: `Paragraph ${p.paraNum}`,
+          title: 'Uncited Body Paragraph (PEEL Evidence Missing)',
+          why: 'This body paragraph has no APA in-text citation supporting its claim.',
+          how: `Paragraph ${p.paraNum}-er sheshe ekta verified (${state.settings.minCitationYear}–2026) academic citation jog korun.`,
+          originalText: p.preview + '...',
+          suggestedText: null,
+          canApply: false
+        });
+      });
+
+      // 4. Missing Brief Criteria (checked against active file if single, or combined)
+      briefAudit.results.filter(r => r.status === 'missing').slice(0, 4).forEach((r, idx) => {
+        issues.push({
+          id: `brief_gap_${idx}`,
+          category: 'brief',
+          severity: 'medium',
+          location: 'Brief Requirement Matrix',
+          title: `Missing Criterion: ${r.label.slice(0, 75)}`,
+          why: `Key concepts not found: ${r.missing.slice(0, 6).join(', ')}.`,
+          how: `Add a dedicated PEEL paragraph addressing: ${r.missing.slice(0, 5).join(', ')}.`,
+          originalText: null,
+          suggestedText: null,
+          canApply: false
+        });
+      });
+
+      return issues;
+    }
+
+    // ===================== MASTER AUDIT ACROSS ALL 30 FILES =====================
+    function runFullAudit() {
+      state.batchResults.clear();
+
+      const combinedText = state.files.map(f => f.text).join('\n\n');
+      state.combinedBriefAudit = runBriefCrossCheck(state.briefText, combinedText, state.customCriteria);
+
+      for (const f of state.files) {
+        const briefAudit = runBriefCrossCheck(state.briefText, f.text, state.customCriteria);
+        const aiAudit = runAIDetection(f.text);
+        const plagAudit = runPlagiarismCheck(f, state.briefText, state.sources, state.files, state.compareBrief, state.compareBatch, state.settings.shingleSize);
+        const styleAudit = runOTHMAndStyleAudit(f.text, state.settings.minCitationYear, state.settings.enforceEndCite);
+        const targetBriefForIssues = state.briefCheckAllFiles ? state.combinedBriefAudit : briefAudit;
+        const issues = buildDiagnosticIssues(f, targetBriefForIssues, aiAudit, plagAudit, styleAudit);
+
+        let grade = '—', gradeLabel = 'Empty', readiness = 0;
+        if (styleAudit.wordCount >= 20) {
+          readiness = Math.round(
+            (targetBriefForIssues.results.length ? targetBriefForIssues.avgScore : 75) * 0.30 +
+            (100 - aiAudit.aiPercent) * 0.30 +
+            (100 - plagAudit.totalPct) * 0.20 +
+            styleAudit.othmScore * 0.20
+          );
+          if (readiness >= 82) { grade = 'A'; gradeLabel = 'Ready'; }
+          else if (readiness >= 70) { grade = 'B+'; gradeLabel = 'Strong'; }
+          else if (readiness >= 58) { grade = 'B-'; gradeLabel = 'Revise'; }
+          else if (readiness >= 45) { grade = 'C'; gradeLabel = 'At Risk'; }
+          else { grade = 'D'; gradeLabel = 'Major Gaps'; }
+        }
+
+        state.batchResults.set(f.id, { briefAudit, aiAudit, plagAudit, styleAudit, issues, grade, gradeLabel, readiness });
+      }
+
+      renderAll();
+    }
+
+    // ===================== RENDERERS =====================
+    function renderAll() {
+      const activeFile = getActiveFile();
+      const activeRes = activeFile ? state.batchResults.get(activeFile.id) : null;
+      const totalBatchWords = state.files.reduce((acc, f) => acc + (state.batchResults.get(f.id)?.styleAudit.wordCount || 0), 0);
+
+      // Left File Queue
+      document.getElementById('files-count-badge').textContent = `${state.files.length}/${MAX_BATCH_FILES}`;
+      document.getElementById('sources-count-badge').textContent = String(state.sources.length);
+      document.getElementById('kpi-batch-count').textContent = String(state.files.length);
+      document.getElementById('kpi-batch-words').textContent = `${totalBatchWords.toLocaleString()} total words`;
+
+      renderFileQueue();
+      renderBatchDashboard(totalBatchWords);
+      renderCustomCriteriaList();
+      renderSourcesList();
+
+      if (!activeFile || !activeRes) {
+        document.getElementById('active-file-title').textContent = 'No file selected';
+        document.getElementById('draft-quick-stats').textContent = '0 words';
+        document.getElementById('kpi-brief-score').textContent = '0%';
+        document.getElementById('kpi-ai-score').textContent = '0%';
+        document.getElementById('kpi-plag-score').textContent = '0%';
+        document.getElementById('kpi-othm-score').textContent = '0%';
+        document.getElementById('kpi-grade').textContent = '—';
+        document.getElementById('kpi-issues-count').textContent = '0';
+        document.getElementById('tab-issues-badge').textContent = '0';
+        return;
+      }
+
+      const { aiAudit, plagAudit, styleAudit, issues, grade, gradeLabel } = activeRes;
+      const briefToShow = state.briefCheckAllFiles ? state.combinedBriefAudit : activeRes.briefAudit;
+      const effectiveTarget = state.targetWords || briefToShow.detectedWordLimit || null;
+
+      document.getElementById('active-file-title').textContent = activeFile.name;
+      document.getElementById('draft-quick-stats').textContent = `${styleAudit.wordCount} words · ${styleAudit.sentenceCount} sents`;
+      document.getElementById('brief-meta-info').textContent = `${briefToShow.results.length} criteria detected${briefToShow.detectedWordLimit ? ` · Target ${briefToShow.detectedWordLimit} words` : ''}`;
+
+      // KPI Cards
+      document.getElementById('kpi-brief-score').textContent = `${briefToShow.avgScore}%`;
+      document.getElementById('kpi-brief-sub').textContent = `${briefToShow.covered}/${briefToShow.results.length}`;
+      document.getElementById('kpi-brief-bar').style.width = `${briefToShow.avgScore}%`;
+
+      document.getElementById('kpi-ai-score').textContent = `${aiAudit.aiPercent}%`;
+      const aiBadge = document.getElementById('kpi-ai-badge');
+      aiBadge.textContent = aiAudit.label;
+      aiBadge.className = `text-[10px] font-semibold px-1.5 py-0.5 rounded ${
+        aiAudit.aiPercent >= 60 ? 'bg-rose-100 text-rose-700 dark:bg-rose-900/50 dark:text-rose-300' :
+        aiAudit.aiPercent >= 35 ? 'bg-amber-100 text-amber-700 dark:bg-amber-900/50 dark:text-amber-300' :
+        'bg-emerald-100 text-emerald-700 dark:bg-emerald-900/50 dark:text-emerald-300'
+      }`;
+      const aiBar = document.getElementById('kpi-ai-bar');
+      aiBar.style.width = `${aiAudit.aiPercent}%`;
+      aiBar.className = `h-full rounded-full transition-all duration-300 ${aiAudit.aiPercent >= 60 ? 'bg-rose-500' : aiAudit.aiPercent >= 35 ? 'bg-amber-500' : 'bg-emerald-500'}`;
+
+      document.getElementById('kpi-plag-score').textContent = `${plagAudit.totalPct}%`;
+      document.getElementById('kpi-plag-sub').textContent = `${plagAudit.sourcePct}% src · ${plagAudit.batchPct}% batch`;
+      document.getElementById('kpi-plag-bar').style.width = `${plagAudit.totalPct}%`;
+
+      document.getElementById('kpi-othm-score').textContent = `${styleAudit.othmScore}%`;
+      document.getElementById('kpi-citations-sub').textContent = `${styleAudit.citations.length} cites`;
+      const bw = plagAudit.bodyInfo ? plagAudit.bodyInfo.bodyWordCount : styleAudit.wordCount;
+      document.getElementById('kpi-words-sub').textContent = `Body ${bw}w · Full ${styleAudit.wordCount}w`;
+
+      document.getElementById('kpi-grade').textContent = grade;
+      document.getElementById('kpi-grade-label').textContent = gradeLabel;
+      document.getElementById('kpi-issues-count').textContent = String(issues.length);
+      document.getElementById('tab-issues-badge').textContent = String(issues.length);
+
+      renderDiagnosisPanel(issues);
+      renderBriefPanel(briefToShow, state.briefCheckAllFiles ? totalBatchWords : styleAudit.wordCount, effectiveTarget);
+      renderAIPanel(aiAudit);
+      renderPlagiarismPanel(plagAudit);
+      renderCitationsPanel(styleAudit);
+    }
+
+    function renderFileQueue() {
+      const list = document.getElementById('file-queue-list');
+      if (state.files.length === 0) {
+        list.innerHTML = `<p class="text-xs text-slate-400 italic py-2 text-center">No files uploaded yet. Drop up to 30 files above.</p>`;
+        return;
+      }
+      list.innerHTML = state.files.map((f, idx) => {
+        const res = state.batchResults.get(f.id);
+        const active = f.id === state.activeFileId;
+        const ai = res ? res.aiAudit.aiPercent : 0;
+        const sim = res ? res.plagAudit.totalPct : 0;
+        const iss = res ? res.issues.length : 0;
+        return `
+          <div data-select-file="${f.id}" class="flex items-center justify-between gap-2 px-2.5 py-2 rounded-xl border text-xs cursor-pointer transition ${
+            active ? 'border-indigo-500 bg-indigo-50/70 dark:bg-indigo-950/40' : 'border-slate-200 dark:border-slate-800 hover:bg-slate-50 dark:hover:bg-slate-800/60'
+          }">
+            <div class="min-w-0 flex items-center gap-2">
+              <span class="mono text-[10px] font-bold text-slate-400">${idx + 1}.</span>
+              <span class="font-semibold truncate ${active ? 'text-indigo-700 dark:text-indigo-300' : ''}">${escapeHtml(f.name)}</span>
+            </div>
+            <div class="shrink-0 flex items-center gap-1.5">
+              <span class="px-1.5 py-0.5 rounded text-[10px] mono font-bold ${ai >= 60 ? 'bg-rose-100 text-rose-700 dark:bg-rose-900/50 dark:text-rose-300' : 'bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300'}">AI ${ai}%</span>
+              <span class="px-1.5 py-0.5 rounded text-[10px] mono font-bold ${sim >= 15 ? 'bg-amber-100 text-amber-700 dark:bg-amber-900/50 dark:text-amber-300' : 'bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300'}">S ${sim}%</span>
+              <span class="px-1.5 py-0.5 rounded text-[10px] mono font-bold ${iss > 0 ? 'bg-rose-50 text-rose-600 dark:bg-rose-950/50 dark:text-rose-300' : 'bg-emerald-100 text-emerald-700'}">${iss}</span>
+              <button type="button" data-delete-file="${f.id}" class="text-slate-400 hover:text-rose-600 font-bold px-1" title="Remove file">×</button>
+            </div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    function renderBatchDashboard(totalWords) {
+      const comb = state.combinedBriefAudit;
+      document.getElementById('batch-combined-coverage').textContent = `Combined Brief: ${comb ? comb.avgScore : 0}%`;
+
+      const summaryEl = document.getElementById('batch-executive-summary');
+      const tbody = document.getElementById('batch-table-body');
+
+      if (state.files.length === 0) {
+        summaryEl.innerHTML = `<p class="text-slate-500">Upload up to 30 assignment files on the left to generate an automated batch executive summary.</p>`;
+        tbody.innerHTML = `<tr><td colspan="7" class="px-3 py-6 text-center text-slate-400">No files in batch queue.</td></tr>`;
+        return;
+      }
+
+      let totalIssues = 0, highAIFiles = 0, crossDupFiles = 0, sumAI = 0, sumSim = 0;
+      state.files.forEach(f => {
+        const r = state.batchResults.get(f.id);
+        if (!r) return;
+        totalIssues += r.issues.length;
+        sumAI += r.aiAudit.aiPercent;
+        sumSim += r.plagAudit.totalPct;
+        if (r.aiAudit.aiPercent >= 50) highAIFiles++;
+        if (r.plagAudit.batchPct > 0) crossDupFiles++;
+      });
+      const avgAI = Math.round(sumAI / state.files.length);
+      const avgSim = Math.round(sumSim / state.files.length);
+
+      summaryEl.innerHTML = `
+        <p class="font-bold text-slate-800 dark:text-slate-100">Batch Overview (${state.files.length} Files · ${totalWords.toLocaleString()} Words):</p>
+        <p class="text-slate-600 dark:text-slate-300">
+          • <strong>Brief Alignment:</strong> ${comb.covered}/${comb.results.length} criteria covered across all files (${comb.avgScore}% overall).
+          ${comb.missing > 0 ? `<span class="text-rose-600 dark:text-rose-400 font-semibold">${comb.missing} missing criteria need attention.</span>` : `<span class="text-emerald-600 dark:text-emerald-400 font-semibold">Zero completely missing criteria!</span>`}
+        </p>
+        <p class="text-slate-600 dark:text-slate-300">
+          • <strong>AI & Plagiarism Risk:</strong> Avg AI probability is <strong class="mono">${avgAI}%</strong> (${highAIFiles} file(s) need humanizing) · Avg Similarity is <strong class="mono">${avgSim}%</strong> ${crossDupFiles > 0 ? `(<span class="text-orange-600 dark:text-orange-400 font-semibold">${crossDupFiles} file(s) have cross-file overlap</span>)` : ''}.
+        </p>
+        <p class="text-slate-600 dark:text-slate-300">
+          • <strong>Action Plan:</strong> Total <strong class="mono text-rose-600 dark:text-rose-400">${totalIssues}</strong> issues found. Click <strong>Inspect</strong> on any row below to open its <strong>Auto-Fix</strong> tab and apply 1-click rewrites.
+        </p>
+      `;
+
+      tbody.innerHTML = state.files.map(f => {
+        const r = state.batchResults.get(f.id);
+        const active = f.id === state.activeFileId;
+        return `
+          <tr class="${active ? 'bg-indigo-50/50 dark:bg-indigo-950/25' : 'hover:bg-slate-50 dark:hover:bg-slate-800/40'}">
+            <td class="px-3 py-2.5 font-semibold max-w-[170px] truncate" title="${escapeHtml(f.name)}">${escapeHtml(f.name)}</td>
+            <td class="px-2.5 py-2.5 text-right mono">${r.styleAudit.wordCount}</td>
+            <td class="px-2.5 py-2.5 text-right mono font-bold ${r.aiAudit.aiPercent >= 60 ? 'text-rose-600' : r.aiAudit.aiPercent >= 35 ? 'text-amber-600' : 'text-emerald-600'}">${r.aiAudit.aiPercent}%</td>
+            <td class="px-2.5 py-2.5 text-right mono font-bold ${r.plagAudit.totalPct >= 15 ? 'text-amber-600' : 'text-slate-600 dark:text-slate-300'}">${r.plagAudit.totalPct}%</td>
+            <td class="px-2.5 py-2.5 text-right mono font-bold">${r.styleAudit.othmScore}%</td>
+            <td class="px-2.5 py-2.5 text-center">
+              <span class="px-2 py-0.5 rounded-full text-[10px] font-bold ${r.issues.length > 0 ? 'bg-rose-100 text-rose-700 dark:bg-rose-900/50 dark:text-rose-300' : 'bg-emerald-100 text-emerald-700'}">${r.issues.length}</span>
+            </td>
+            <td class="px-2.5 py-2.5 text-right">
+              <button type="button" data-inspect-file="${f.id}" class="px-2.5 py-1 rounded-lg text-[11px] font-semibold bg-indigo-600 hover:bg-indigo-700 text-white transition">Inspect</button>
+            </td>
+          </tr>
+        `;
+      }).join('');
+    }
+
+    function renderDiagnosisPanel(issues) {
+      const list = document.getElementById('diagnosis-cards-list');
+      const filtered = state.diagFilter === 'all' ? issues : issues.filter(i => i.category === state.diagFilter);
+
+      if (filtered.length === 0) {
+        list.innerHTML = `<div class="p-6 text-center text-xs text-emerald-600 dark:text-emerald-400 border border-dashed border-emerald-300 dark:border-emerald-800 rounded-xl font-semibold">Zero issues in this category! This file looks super clean.</div>`;
+        return;
+      }
+
+      list.innerHTML = filtered.map(item => {
+        const sevColor = item.severity === 'high'
+          ? 'border-l-rose-500 bg-rose-50/40 dark:bg-rose-950/15'
+          : 'border-l-amber-500 bg-amber-50/40 dark:bg-amber-950/15';
+        const catBadge = {
+          ai: 'bg-rose-100 text-rose-700 dark:bg-rose-900/50 dark:text-rose-300',
+          plag: 'bg-orange-100 text-orange-700 dark:bg-orange-900/50 dark:text-orange-300',
+          othm: 'bg-sky-100 text-sky-700 dark:bg-sky-900/50 dark:text-sky-300',
+          brief: 'bg-indigo-100 text-indigo-700 dark:bg-indigo-900/50 dark:text-indigo-300'
+        }[item.category];
+
+        return `
+          <div class="p-3.5 rounded-xl border border-slate-200 dark:border-slate-800 border-l-4 ${sevColor} space-y-2 text-xs">
+            <div class="flex items-start justify-between gap-2">
+              <div>
+                <div class="flex items-center gap-1.5 flex-wrap">
+                  <span class="px-1.5 py-0.5 rounded text-[10px] font-bold uppercase ${catBadge}">${item.category}</span>
+                  <span class="text-[11px] mono text-slate-500 dark:text-slate-400">${escapeHtml(item.location)}</span>
+                </div>
+                <h4 class="font-bold text-slate-900 dark:text-slate-100 mt-1">${escapeHtml(item.title)}</h4>
+              </div>
+              ${item.canApply ? `
+                <button type="button" data-apply-fix="${escapeHtml(item.id)}" class="shrink-0 inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg text-[11px] font-semibold bg-emerald-600 hover:bg-emerald-700 text-white shadow-sm transition">
+                  <i data-lucide="check" class="w-3 h-3"></i>
+                  <span>Apply Fix</span>
+                </button>
+              ` : ''}
+            </div>
+
+            <div class="space-y-1 text-slate-700 dark:text-slate-300">
+              <p><strong>কি কারণে হয়েছে (Why):</strong> ${escapeHtml(item.why)}</p>
+              <p><strong>সমাধান (How to Fix):</strong> ${escapeHtml(item.how)}</p>
+            </div>
+
+            ${item.originalText ? `
+              <div class="grid grid-cols-1 ${item.suggestedText ? 'sm:grid-cols-2' : ''} gap-2 pt-1">
+                <div class="p-2.5 rounded-lg bg-white dark:bg-slate-900 border border-rose-200 dark:border-rose-900/50">
+                  <span class="block text-[10px] font-bold uppercase text-rose-600 dark:text-rose-400 mb-0.5">Original</span>
+                  <p class="text-[11px] leading-relaxed text-slate-700 dark:text-slate-300">${escapeHtml(item.originalText)}</p>
+                </div>
+                ${item.suggestedText ? `
+                  <div class="p-2.5 rounded-lg bg-white dark:bg-slate-900 border border-emerald-200 dark:border-emerald-900/50">
+                    <span class="block text-[10px] font-bold uppercase text-emerald-600 dark:text-emerald-400 mb-0.5">Suggested Humanized Rewrite</span>
+                    <p class="text-[11px] leading-relaxed text-slate-800 dark:text-slate-100 font-medium">${escapeHtml(item.suggestedText)}</p>
+                  </div>
+                ` : ''}
+              </div>
+            ` : ''}
+          </div>
+        `;
+      }).join('');
+      if (window.lucide) lucide.createIcons();
+    }
+
+    function renderBriefPanel(briefAudit, wordCount, effectiveTarget) {
+      document.getElementById('count-covered').textContent = `${briefAudit.covered} Covered`;
+      document.getElementById('count-partial').textContent = `${briefAudit.partial} Partial`;
+      document.getElementById('count-missing').textContent = `${briefAudit.missing} Missing`;
+
+      const wcText = document.getElementById('word-compliance-text');
+      const wcBar = document.getElementById('word-compliance-bar');
+      if (effectiveTarget && effectiveTarget > 0) {
+        const pct = Math.min(100, Math.round((wordCount / effectiveTarget) * 100));
+        const diff = wordCount - effectiveTarget;
+        wcText.textContent = `${wordCount} / ${effectiveTarget} words (${pct}%${diff > 0 ? `, +${diff} over` : ''})`;
+        wcBar.style.width = `${pct}%`;
+        wcBar.className = `h-full rounded-full transition-all duration-300 ${pct >= 85 && pct <= 115 ? 'bg-emerald-500' : pct >= 50 ? 'bg-amber-500' : 'bg-indigo-500'}`;
+      } else {
+        wcText.textContent = `${wordCount} words`;
+        wcBar.style.width = wordCount > 0 ? '100%' : '0%';
+      }
+
+      const list = document.getElementById('criteria-results-list');
+      if (briefAudit.results.length === 0) {
+        list.innerHTML = `<div class="p-6 text-center text-xs text-slate-500 border border-dashed border-slate-300 dark:border-slate-700 rounded-xl">Paste or upload a Task Brief in the "Brief" tab to cross-check criteria.</div>`;
+        return;
+      }
+
+      list.innerHTML = briefAudit.results.map(item => {
+        const badgeStyle = item.status === 'covered' ? 'bg-emerald-100 text-emerald-700 dark:bg-emerald-900/40 dark:text-emerald-300'
+          : item.status === 'partial' ? 'bg-amber-100 text-amber-700 dark:bg-amber-900/40 dark:text-amber-300'
+          : 'bg-rose-100 text-rose-700 dark:bg-rose-900/40 dark:text-rose-300';
+        return `
+          <div class="p-3.5 rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50/50 dark:bg-slate-950/40 space-y-2">
+            <div class="flex items-start justify-between gap-2">
+              <p class="text-xs font-semibold text-slate-800 dark:text-slate-100 leading-snug">${escapeHtml(item.label)}</p>
+              <div class="shrink-0 flex items-center gap-1.5">
+                <span class="text-xs font-bold mono text-slate-600 dark:text-slate-300">${item.score}%</span>
+                <span class="px-2 py-0.5 rounded-full text-[10px] font-bold ${badgeStyle}">${item.status.toUpperCase()}</span>
+              </div>
+            </div>
+            <div class="flex flex-wrap gap-1">
+              ${item.matched.map(k => `<span class="px-1.5 py-0.5 rounded bg-emerald-50 dark:bg-emerald-950/50 text-emerald-700 dark:text-emerald-300 text-[10px] mono">${escapeHtml(k)}</span>`).join('')}
+              ${item.missing.map(k => `<span class="px-1.5 py-0.5 rounded bg-rose-50 dark:bg-rose-950/50 text-rose-600 dark:text-rose-300 text-[10px] mono line-through decoration-rose-400/70">${escapeHtml(k)}</span>`).join('')}
+            </div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    function renderAIPanel(aiAudit) {
+      const ctx = document.getElementById('ai-radar-chart').getContext('2d');
+      const isDark = document.documentElement.classList.contains('dark');
+      const gridColor = isDark ? 'rgba(148,163,184,0.2)' : 'rgba(100,116,139,0.18)';
+      const labelColor = isDark ? '#cbd5e1' : '#475569';
+      const dataVals = [aiAudit.signals.clicheDensity, aiAudit.signals.burstiness, aiAudit.signals.uniformity, aiAudit.signals.diversity, aiAudit.signals.passiveHedging];
+
+      if (state.aiChart) {
+        state.aiChart.data.datasets[0].data = dataVals;
+        state.aiChart.options.scales.r.grid.color = gridColor;
+        state.aiChart.options.scales.r.angleLines.color = gridColor;
+        state.aiChart.options.scales.r.pointLabels.color = labelColor;
+        state.aiChart.update();
+      } else {
+        state.aiChart = new Chart(ctx, {
+          type: 'radar',
+          data: {
+            labels: ['AI Clichés', 'Low Burstiness', 'Uniformity', 'Low Diversity', 'Passive/Hedge'],
+            datasets: [{
+              label: 'AI Signal',
+              data: dataVals,
+              backgroundColor: 'rgba(244, 63, 94, 0.22)',
+              borderColor: 'rgb(244, 63, 94)',
+              borderWidth: 2,
+              pointBackgroundColor: 'rgb(244, 63, 94)'
+            }]
+          },
+          options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            scales: {
+              r: { min: 0, max: 100, ticks: { display: false, stepSize: 25 }, grid: { color: gridColor }, angleLines: { color: gridColor }, pointLabels: { color: labelColor, font: { size: 10, weight: '600' } } }
+            },
+            plugins: { legend: { display: false } }
+          }
+        });
+      }
+
+      const bars = [
+        { name: 'AI Cliché & Buzzword Density', val: aiAudit.signals.clicheDensity },
+        { name: 'Low Burstiness (Robotic Cadence)', val: aiAudit.signals.burstiness },
+        { name: 'AI Length Sweet-Spot Band', val: aiAudit.signals.uniformity },
+        { name: 'Lexical Repetition Risk', val: aiAudit.signals.diversity },
+        { name: 'Passive Voice & Hedging', val: aiAudit.signals.passiveHedging }
+      ];
+      document.getElementById('ai-metrics-bars').innerHTML = bars.map(b => `
+        <div>
+          <div class="flex justify-between text-[11px] mb-0.5">
+            <span class="text-slate-600 dark:text-slate-300">${b.name}</span>
+            <span class="mono font-bold">${b.val}%</span>
+          </div>
+          <div class="h-1.5 bg-slate-200 dark:bg-slate-800 rounded-full overflow-hidden">
+            <div class="h-full rounded-full ${b.val >= 60 ? 'bg-rose-500' : b.val >= 35 ? 'bg-amber-500' : 'bg-emerald-500'}" style="width:${b.val}%"></div>
+          </div>
+        </div>
+      `).join('');
+
+      const box = document.getElementById('ai-heatmap-box');
+      box.innerHTML = aiAudit.sentenceScores.length === 0
+        ? `<span class="text-xs text-slate-400">Add at least 15 words to generate the AI heatmap.</span>`
+        : aiAudit.sentenceScores.map(s => `<span class="sentence-span ${s.level === 'ai' ? 'heat-ai' : s.level === 'mixed' ? 'heat-mixed' : 'heat-human'}" data-sent-idx="${s.idx}">${escapeHtml(s.text)}</span> `).join('');
+
+      const clicheBox = document.getElementById('ai-cliches-list');
+      clicheBox.innerHTML = aiAudit.clichesFound.length === 0
+        ? `<span class="text-xs text-emerald-600 dark:text-emerald-400">No common AI buzzwords detected.</span>`
+        : aiAudit.clichesFound.map(c => `<span class="px-2 py-0.5 rounded-lg bg-rose-100 dark:bg-rose-900/40 text-rose-700 dark:text-rose-300 text-xs font-medium">${escapeHtml(c.phrase)} <span class="mono font-bold">×${c.count}</span></span>`).join('');
+    }
+
+    function renderPlagiarismPanel(plagAudit) {
+      document.getElementById('plag-source-pct').textContent = `${plagAudit.sourcePct}%`;
+      document.getElementById('plag-batch-pct').textContent = `${plagAudit.batchPct}%`;
+      document.getElementById('plag-brief-pct').textContent = `${plagAudit.briefPct}%`;
+      document.getElementById('plag-self-pct').textContent = `${plagAudit.selfPct}%`;
+
+      const bi = plagAudit.bodyInfo || { bodyWordCount: 0, rawWordCount: 0, strippedLines: [] };
+      document.getElementById('body-word-comparison').textContent = `Body: ${bi.bodyWordCount}w / Raw: ${bi.rawWordCount}w (Stripped: ${bi.strippedLines.length} lines)`;
+      document.getElementById('raw-vs-body-sim').textContent = state.bodyFilter.enabled
+        ? `Full Doc: ${plagAudit.fullDocPct}% → Body Only: ${plagAudit.totalPct}%`
+        : `Full Doc Mode: ${plagAudit.totalPct}%`;
+
+      const stripPrev = document.getElementById('stripped-lines-preview');
+      stripPrev.innerHTML = bi.strippedLines.length === 0
+        ? `<p class="text-slate-400 italic">No boilerplate lines stripped from this file.</p>`
+        : bi.strippedLines.map(item => `
+            <div class="flex items-start gap-2 text-slate-500 dark:text-slate-400">
+              <span class="shrink-0 px-1.5 py-0.2 rounded bg-slate-200 dark:bg-slate-800 text-[10px] font-bold">${escapeHtml(item.reason)}</span>
+              <span class="line-through truncate">${escapeHtml(item.text)}</span>
+            </div>
+          `).join('');
+
+      const box = document.getElementById('plag-highlight-box');
+      if (!plagAudit.draftWords || plagAudit.draftWords.length === 0) {
+        box.innerHTML = `<span class="text-xs text-slate-400">Add draft text to check similarity.</span>`;
+      } else {
+        let html = '', i = 0;
+        while (i < plagAudit.draftWords.length) {
+          const flag = plagAudit.wordFlags[i];
+          if (!flag) {
+            const chunk = [];
+            while (i < plagAudit.draftWords.length && !plagAudit.wordFlags[i]) { chunk.push(plagAudit.draftWords[i]); i++; }
+            html += escapeHtml(chunk.join(' ')) + ' ';
+          } else {
+            const chunk = [], type = flag.type, label = flag.label;
+            while (i < plagAudit.draftWords.length && plagAudit.wordFlags[i] && plagAudit.wordFlags[i].type === type) { chunk.push(plagAudit.draftWords[i]); i++; }
+            const cls = type === 'source' ? 'plag-source' : type === 'batch' ? 'plag-batch' : type === 'brief' ? 'plag-brief' : 'plag-self';
+            html += `<span class="${cls} px-1 rounded" title="Matched: ${escapeHtml(label)}">${escapeHtml(chunk.join(' '))}</span> `;
+          }
+        }
+        box.innerHTML = html;
+      }
+
+      const webList = document.getElementById('web-verify-list');
+      webList.innerHTML = plagAudit.verifySentences.length === 0
+        ? `<p class="text-xs text-slate-400">Add longer sentences for 1-click Google & Scholar checks.</p>`
+        : plagAudit.verifySentences.map((sent, idx) => {
+            const q = sent.split(/\s+/).slice(0, 14).join(' ');
+            const gUrl = `https://www.google.com/search?q=${encodeURIComponent('"' + q + '"')}`;
+            const sUrl = `https://scholar.google.com/scholar?q=${encodeURIComponent('"' + q + '"')}`;
+            return `
+              <div class="p-2.5 rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50/50 dark:bg-slate-950/40 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+                <p class="text-xs text-slate-700 dark:text-slate-300 line-clamp-2"><span class="mono font-bold text-slate-400 mr-1">#${idx + 1}</span>${escapeHtml(sent)}</p>
+                <div class="shrink-0 flex items-center gap-1.5">
+                  <a href="${gUrl}" target="_blank" rel="noopener noreferrer" class="px-2.5 py-1 rounded-lg text-[11px] font-semibold bg-indigo-50 hover:bg-indigo-100 dark:bg-indigo-950/50 text-indigo-700 dark:text-indigo-300 transition">Google Exact</a>
+                  <a href="${sUrl}" target="_blank" rel="noopener noreferrer" class="px-2.5 py-1 rounded-lg text-[11px] font-semibold bg-slate-200/70 hover:bg-slate-200 dark:bg-slate-800 text-slate-700 dark:text-slate-200 transition">Scholar</a>
+                </div>
+              </div>
+            `;
+          }).join('');
+    }
+
+    function renderCitationsPanel(styleAudit) {
+      document.getElementById('stat-fk-grade').textContent = styleAudit.fkGrade ? `Grade ${styleAudit.fkGrade}` : '—';
+      document.getElementById('stat-avg-sent').textContent = styleAudit.avgSentLen ? `${styleAudit.avgSentLen} w` : '—';
+      document.getElementById('stat-para-count').textContent = String(styleAudit.paragraphCount);
+      document.getElementById('stat-read-time').textContent = `${styleAudit.readTimeMin}m`;
+      document.getElementById('citation-recency-badge').textContent = `${state.settings.minCitationYear}–2026`;
+
+      document.getElementById('othm-checklist').innerHTML = styleAudit.checks.map(c => `
+        <div class="p-2.5 rounded-xl border ${c.pass ? 'border-emerald-200 bg-emerald-50/50 dark:border-emerald-900/60 dark:bg-emerald-950/20' : 'border-rose-200 bg-rose-50/50 dark:border-rose-900/60 dark:bg-rose-950/20'} text-xs">
+          <div class="flex items-center justify-between gap-2">
+            <span class="font-bold ${c.pass ? 'text-emerald-800 dark:text-emerald-300' : 'text-rose-800 dark:text-rose-300'}">${escapeHtml(c.title)}</span>
+            <span class="text-[10px] font-extrabold uppercase px-1.5 py-0.5 rounded ${c.pass ? 'bg-emerald-200/70 text-emerald-800' : 'bg-rose-200/70 text-rose-800'}">${c.pass ? 'PASS' : 'FIX'}</span>
+          </div>
+          <p class="text-[11px] text-slate-600 dark:text-slate-400 mt-0.5">${escapeHtml(c.detail)}</p>
+        </div>
+      `).join('');
+
+      document.getElementById('citations-list').innerHTML = styleAudit.citations.length === 0
+        ? `<p class="text-xs text-slate-400">No parenthetical APA citations detected yet.</p>`
+        : styleAudit.citations.map(c => `
+            <div class="flex items-center justify-between gap-2 p-2 rounded-lg bg-slate-50 dark:bg-slate-800/50 border border-slate-200 dark:border-slate-700/60 text-xs">
+              <span class="mono font-medium">P${c.paraNum}: ${escapeHtml(c.raw)}</span>
+              <div class="flex items-center gap-1">
+                <span class="px-1.5 py-0.5 rounded text-[10px] font-semibold ${c.isEndOfPara ? 'bg-emerald-100 text-emerald-700 dark:bg-emerald-900/40 dark:text-emerald-300' : 'bg-amber-100 text-amber-700 dark:bg-amber-900/40 dark:text-amber-300'}">${c.isEndOfPara ? 'End-Para' : 'Mid-Para'}</span>
+                <span class="px-1.5 py-0.5 rounded text-[10px] font-semibold ${c.isRecent ? 'bg-emerald-100 text-emerald-700 dark:bg-emerald-900/40 dark:text-emerald-300' : 'bg-rose-100 text-rose-700 dark:bg-rose-900/40 dark:text-rose-300'}">${c.isRecent ? 'Recent' : `<${state.settings.minCitationYear}`}</span>
+              </div>
+            </div>
+          `).join('');
+
+      document.getElementById('urls-list').innerHTML = styleAudit.urls.length === 0
+        ? `<p class="text-xs text-slate-400">No HTTPS links detected.</p>`
+        : styleAudit.urls.map(u => `<a href="${escapeHtml(u)}" target="_blank" rel="noopener noreferrer" class="block truncate text-xs text-indigo-600 dark:text-indigo-400 hover:underline mono">${escapeHtml(u)}</a>`).join('');
+
+      document.getElementById('top-words-list').innerHTML = styleAudit.topWords.length
+        ? styleAudit.topWords.map(([w, c]) => `<span class="px-2 py-0.5 rounded-lg bg-slate-100 dark:bg-slate-800 text-xs text-slate-700 dark:text-slate-300">${escapeHtml(w)} <span class="mono font-bold text-indigo-600 dark:text-indigo-400">${c}</span></span>`).join('')
+        : `<span class="text-xs text-slate-400">—</span>`;
+    }
+
+    function renderCustomCriteriaList() {
+      document.getElementById('custom-criteria-list').innerHTML = state.customCriteria.map((c, i) => `
+        <div class="flex items-center justify-between gap-2 px-2.5 py-1.5 rounded-lg bg-indigo-50 dark:bg-indigo-950/40 text-xs">
+          <span class="truncate text-indigo-900 dark:text-indigo-200">${escapeHtml(c)}</span>
+          <button type="button" data-remove-criterion="${i}" class="text-rose-500 hover:text-rose-700 font-bold">×</button>
+        </div>
+      `).join('');
+    }
+
+    function renderSourcesList() {
+      const el = document.getElementById('sources-list');
+      el.innerHTML = state.sources.length === 0
+        ? `<p class="text-xs text-slate-400 italic">No external sources added yet.</p>`
+        : state.sources.map(s => `
+            <div class="flex items-center justify-between gap-2 p-2.5 rounded-xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-700 text-xs">
+              <div class="min-w-0">
+                <p class="font-semibold truncate">${escapeHtml(s.title)}</p>
+                <p class="text-[11px] text-slate-500 mono">${tokenizeWords(s.text).length} words</p>
+              </div>
+              <button type="button" data-remove-source="${s.id}" class="shrink-0 px-2 py-1 rounded-lg bg-rose-50 hover:bg-rose-100 dark:bg-rose-950/50 text-rose-600 dark:text-rose-300 text-[11px] font-semibold">Remove</button>
+            </div>
+          `).join('');
+    }
+
+    // ===================== ACTIONS: 1-CLICK FIX, CROSSREF, GEMINI, EXPORT =====================
+    function applyFixToActiveFile(issueId) {
+      const active = getActiveFile();
+      if (!active) return;
+      const res = state.batchResults.get(active.id);
+      const issue = res?.issues.find(i => i.id === issueId);
+      if (!issue || !issue.originalText || !issue.suggestedText) return;
+
+      if (active.text.includes(issue.originalText)) {
+        active.text = active.text.replace(issue.originalText, issue.suggestedText);
+        document.getElementById('textarea-draft').value = active.text;
+        runFullAudit();
+        showToast('Fix applied! AI & OTHM scores recalculated live.', 'success');
+      } else {
+        showToast('Could not match exact text (it may already be edited).', 'error');
+      }
+    }
+
+    function autoFixAllCliches() {
+      const active = getActiveFile();
+      if (!active) return;
+      const res = state.batchResults.get(active.id);
+      if (!res) return;
+      let count = 0;
+      res.aiAudit.sentenceScores.forEach(s => {
+        if (s.hasAutoFix && active.text.includes(s.text)) {
+          active.text = active.text.replace(s.text, s.suggested);
+          count++;
+        }
+      });
+      if (count > 0) {
+        document.getElementById('textarea-draft').value = active.text;
+        runFullAudit();
+        showToast(`Humanized ${count} flagged sentence(s) in ${active.name}!`, 'success');
+      } else {
+        showToast('No AI clichés left to auto-fix in this file.', 'info');
+      }
+    }
+
+    async function scanCrossRef() {
+      const active = getActiveFile();
+      const res = active ? state.batchResults.get(active.id) : null;
+      const out = document.getElementById('crossref-results');
+      const sents = res?.plagAudit?.verifySentences || [];
+      if (sents.length === 0) { showToast('Select a file with text first.', 'error'); return; }
+
+      out.classList.remove('hidden');
+      out.innerHTML = `<p class="text-indigo-600 dark:text-indigo-400 font-medium">Querying CrossRef published literature API...</p>`;
+      try {
+        const query = sents[0].split(/\s+/).slice(0, 14).join(' ');
+        const resp = await fetch(`https://api.crossref.org/works?query=${encodeURIComponent(query)}&rows=3`);
+        if (!resp.ok) throw new Error(`HTTP ${resp.status}`);
+        const data = await resp.json();
+        const items = data?.message?.items || [];
+        if (items.length === 0) {
+          out.innerHTML = `<p class="text-emerald-600 dark:text-emerald-400">No close published paper titles matched on CrossRef.</p>`;
+          return;
+        }
+        out.innerHTML = `<p class="font-semibold mb-1">Related Published Papers (CrossRef API):</p>` + items.map(it => {
+          const title = (it.title && it.title[0]) || 'Untitled';
+          const year = it.published?.['date-parts']?.[0]?.[0] || 'n.d.';
+          const url = it.URL || '#';
+          return `<div class="p-2 rounded-lg bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700"><a href="${escapeHtml(url)}" target="_blank" rel="noopener noreferrer" class="font-semibold text-indigo-600 dark:text-indigo-400 hover:underline">${escapeHtml(title)}</a> <span class="text-[11px] mono text-slate-500">(${year})</span></div>`;
+        }).join('');
+      } catch (err) {
+        out.innerHTML = `<p class="text-rose-600 dark:text-rose-400">CrossRef unavailable (${escapeHtml(err.message)}). Use the Google Exact & Scholar links below.</p>`;
+      }
+    }
+
+    function buildMasterPrompt() {
+      const active = getActiveFile();
+      return `Act as a strict OTHM Level 5 Examiner (Devil's Advocate mode). Cross-check my DRAFT (${active ? active.name : 'Submission'}) against the ASSIGNMENT BRIEF below without sugarcoating.
+
+Check:
+1. Criterion-by-criterion Pass/Partial/Fail table with missing indicative content.
+2. PEEL structure & simple academic English check (flag any robotic AI sentences with exact rewrites).
+3. APA 7th end-of-paragraph citations (${state.settings.minCitationYear}–2026) and Harvard HTTPS references.
+4. Top 3 highest-impact fixes before submitting to AIMS Academy.
+
+=== ASSIGNMENT BRIEF ===
+${state.briefText || '(No brief provided)'}
+
+=== MY DRAFT ===
+${active ? active.text : '(No draft provided)'}`;
+    }
+
+    async function runGeminiAudit() {
+      const out = document.getElementById('deep-audit-output');
+      const key = state.settings.geminiKey.trim();
+      const active = getActiveFile();
+      if (!key) { showToast('Add your free Gemini API key in Settings first, or copy the Master Prompt.', 'error'); openSettingsModal(); return; }
+      if (!active || !active.text.trim()) { showToast('Select a file with text first.', 'error'); return; }
+
+      out.textContent = `Running deep OTHM examiner audit on "${active.name}"...`;
+      try {
+        const resp = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/gemini-2.0-flash:generateContent?key=${encodeURIComponent(key)}`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ contents: [{ parts: [{ text: buildMasterPrompt() }] }] })
+        });
+        if (!resp.ok) throw new Error(`API ${resp.status}`);
+        const data = await resp.json();
+        out.textContent = data?.candidates?.[0]?.content?.parts?.[0]?.text || 'No response returned.';
+        showToast('Deep Gemini audit completed!', 'success');
+      } catch (err) {
+        out.textContent = `Gemini API error: ${err.message}\n\nTip: Check your API key in Settings, or click "Copy Master Audit Prompt".`;
+        showToast('Gemini API call failed.', 'error');
+      }
+    }
+
+    function copyTextFallback(text) {
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        return navigator.clipboard.writeText(text).catch(() => legacyCopy(text));
+      }
+      legacyCopy(text);
+    }
+
+    function legacyCopy(text) {
+      const ta = document.createElement('textarea');
+      ta.value = text;
+      ta.style.position = 'fixed';
+      ta.style.opacity = '0';
+      document.body.appendChild(ta);
+      ta.select();
+      try { document.execCommand('copy'); } catch (e) {}
+      ta.remove();
+    }
+
+    function exportBatchReport() {
+      if (state.files.length === 0) { showToast('No files to export.', 'error'); return; }
+      const comb = state.combinedBriefAudit;
+      let md = `# LiveCrossCheck Studio Pro — OTHM Batch Audit Report\nGenerated: ${new Date().toLocaleString()}\nFiles Audited: ${state.files.length} / ${MAX_BATCH_FILES}\nCombined Brief Coverage: ${comb.avgScore}% (${comb.covered}/${comb.results.length} covered)\n\n## File Summary Table\n| File | Words | AI % | Similarity % | OTHM % | Issues | Grade |\n|---|---:|---:|---:|---:|---:|---|\n`;
+
+      state.files.forEach(f => {
+        const r = state.batchResults.get(f.id);
+        md += `| ${f.name} | ${r.styleAudit.wordCount} | ${r.aiAudit.aiPercent}% | ${r.plagAudit.totalPct}% | ${r.styleAudit.othmScore}% | ${r.issues.length} | ${r.grade} |\n`;
+      });
+
+      md += `\n## Detailed Issues & Fixes\n`;
+      state.files.forEach(f => {
+        const r = state.batchResults.get(f.id);
+        md += `\n### ${f.name}\n`;
+        if (r.issues.length === 0) md += `- No critical issues found.\n`;
+        r.issues.forEach(i => {
+          md += `- **[${i.category.toUpperCase()}] ${i.title}** (${i.location})\n  - Why: ${i.why}\n  - Fix: ${i.how}\n`;
+          if (i.suggestedText) md += `  - Suggested Rewrite: ${i.suggestedText}\n`;
+        });
+      });
+
+      const blob = new Blob([md], { type: 'text/markdown;charset=utf-8' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = 'othm-batch-audit-report.md';
+      a.click();
+      URL.revokeObjectURL(url);
+      showToast('Batch audit report downloaded (.md)', 'success');
+    }
+
+    function downloadActiveFixedFile() {
+      const active = getActiveFile();
+      if (!active) return;
+      const blob = new Blob([active.text], { type: 'text/plain;charset=utf-8' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = active.name.replace(/\.[^.]+$/, '') + '_fixed.txt';
+      a.click();
+      URL.revokeObjectURL(url);
+      showToast(`Saved edited file (${active.name})`, 'success');
+    }
+
+    // ===================== STORAGE & MODALS =====================
+    function loadSavedSettings() {
+      try {
+        const raw = localStorage.getItem('lcc_settings_v2');
+        if (raw) state.settings = { ...state.settings, ...JSON.parse(raw) };
+        if (localStorage.getItem('lcc_theme') === 'dark') document.documentElement.classList.add('dark');
+      } catch (e) {}
+      updateApiPill();
+    }
+
+    function saveSettingsToStorage() {
+      try { localStorage.setItem('lcc_settings_v2', JSON.stringify(state.settings)); } catch (e) {}
+      updateApiPill();
+    }
+
+    function updateApiPill() {
+      const pill = document.getElementById('api-status-pill');
+      if (state.settings.geminiKey) {
+        pill.textContent = 'Gemini Key Ready';
+        pill.className = 'shrink-0 text-[11px] font-semibold px-2.5 py-1 rounded-full bg-emerald-100 text-emerald-700 dark:bg-emerald-900/50 dark:text-emerald-300';
+      } else {
+        pill.textContent = 'No Key Set (Optional)';
+        pill.className = 'shrink-0 text-[11px] font-semibold px-2.5 py-1 rounded-full bg-white/80 dark:bg-slate-900/70 text-slate-600 dark:text-slate-300';
+      }
+    }
+
+    function openSettingsModal() {
+      document.getElementById('input-gemini-key').value = state.settings.geminiKey;
+      document.getElementById('input-min-year').value = state.settings.minCitationYear;
+      document.getElementById('input-shingle-size').value = String(state.settings.shingleSize);
+      document.getElementById('chk-enforce-end-cite').checked = state.settings.enforceEndCite;
+      const m = document.getElementById('settings-modal');
+      m.classList.remove('hidden'); m.classList.add('flex');
+    }
+
+    function closeSettingsModal() {
+      const m = document.getElementById('settings-modal');
+      m.classList.add('hidden'); m.classList.remove('flex');
+    }
+
+    function switchResultTab(tab) {
+      state.activeResultTab = tab;
+      document.querySelectorAll('.result-tab-btn').forEach(b => {
+        const active = b.dataset.resultTab === tab;
+        b.className = `result-tab-btn shrink-0 flex items-center gap-1 px-2.5 py-2 text-xs font-semibold rounded-t-xl border-b-2 transition ${
+          active ? 'border-indigo-600 text-indigo-600 dark:text-indigo-400 bg-white dark:bg-slate-900' : 'border-transparent text-slate-500 hover:text-slate-800 dark:text-slate-400 dark:hover:text-slate-200'
+        }`;
+      });
+      ['batch', 'diagnosis', 'crosscheck', 'ai', 'plagiarism', 'citations', 'deep'].forEach(p => {
+        document.getElementById(`result-panel-${p}`).classList.toggle('hidden', p !== tab);
+      });
+      if (tab === 'ai' && state.aiChart) state.aiChart.resize();
+    }
+
+    function selectActiveFile(fileId) {
+      state.activeFileId = fileId;
+      const f = getActiveFile();
+      document.getElementById('textarea-draft').value = f ? f.text : '';
+      renderAll();
+    }
+
+    async function handleBatchFileUpload(fileList) {
+      const incoming = Array.from(fileList || []);
+      if (incoming.length === 0) return;
+      const remainingSlots = MAX_BATCH_FILES - state.files.length;
+      if (remainingSlots <= 0) {
+        showToast(`Maximum limit of ${MAX_BATCH_FILES} files reached. Remove some files first.`, 'error');
+        return;
+      }
+      const toProcess = incoming.slice(0, remainingSlots);
+      if (incoming.length > remainingSlots) {
+        showToast(`Only adding first ${remainingSlots} file(s) to stay within the 30-file limit.`, 'info');
+      }
+
+      let added = 0;
+      for (const file of toProcess) {
+        try {
+          const txt = await extractTextFromFile(file);
+          const newObj = { id: `file_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`, name: file.name, text: txt };
+          state.files.push(newObj);
+          state.activeFileId = newObj.id;
+          added++;
+        } catch (err) {
+          showToast(err.message || `Skipped ${file.name}`, 'error');
+        }
+      }
+      if (added > 0) {
+        const active = getActiveFile();
+        document.getElementById('textarea-draft').value = active ? active.text : '';
+        runFullAudit();
+        showToast(`Uploaded & audited ${added} file(s)!`, 'success');
+      }
+    }
+
+    let liveTimer = null;
+    function scheduleLiveAudit() {
+      if (!state.liveMode) return;
+      clearTimeout(liveTimer);
+      liveTimer = setTimeout(runFullAudit, 180);
+    }
+
+    function loadSampleData() {
+      state.briefText = SAMPLE_BRIEF;
+      state.files = SAMPLE_FILES.map(f => ({ ...f }));
+      state.activeFileId = state.files[0].id;
+      state.sources = [{ ...SAMPLE_SOURCE }];
+      state.customCriteria = [];
+      state.targetWords = null;
+      document.getElementById('textarea-brief').value = SAMPLE_BRIEF;
+      document.getElementById('textarea-draft').value = state.files[0].text;
+      document.getElementById('input-target-words').value = '';
+      runFullAudit();
+    }
+
+    // ===================== INIT & EVENTS =====================
+    function init() {
+      loadSavedSettings();
+      if (window.lucide) lucide.createIcons();
+
+      // Input Tabs
+      document.querySelectorAll('.input-tab-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const tab = btn.dataset.inputTab;
+          state.activeInputTab = tab;
+          document.querySelectorAll('.input-tab-btn').forEach(b => {
+            const active = b.dataset.inputTab === tab;
+            b.className = `input-tab-btn flex-1 flex items-center justify-center gap-1.5 px-2.5 py-2 text-xs font-semibold rounded-t-xl border-b-2 transition ${
+              active ? 'border-indigo-600 text-indigo-600 dark:text-indigo-400 bg-white dark:bg-slate-900' : 'border-transparent text-slate-500 hover:text-slate-800 dark:text-slate-400 dark:hover:text-slate-200'
+            }`;
+          });
+          ['files', 'brief', 'sources'].forEach(p => {
+            document.getElementById(`input-panel-${p}`).classList.toggle('hidden', p !== tab);
+          });
+        });
+      });
+
+      // Result Tabs
+      document.querySelectorAll('.result-tab-btn').forEach(btn => {
+        btn.addEventListener('click', () => switchResultTab(btn.dataset.resultTab));
+      });
+
+      // Batch Dropzone (30 files)
+      const batchZone = document.getElementById('dropzone-batch');
+      const batchInput = document.getElementById('file-batch');
+      batchZone.addEventListener('click', () => batchInput.click());
+      batchZone.addEventListener('dragover', e => { e.preventDefault(); batchZone.classList.add('drop-active'); });
+      batchZone.addEventListener('dragleave', () => batchZone.classList.remove('drop-active'));
+      batchZone.addEventListener('drop', e => {
+        e.preventDefault(); batchZone.classList.remove('drop-active');
+        handleBatchFileUpload(e.dataTransfer?.files);
+      });
+      batchInput.addEventListener('change', e => {
+        handleBatchFileUpload(e.target.files);
+        batchInput.value = '';
+      });
+
+      // Brief Dropzone
+      const briefZone = document.getElementById('dropzone-brief');
+      const briefInput = document.getElementById('file-brief');
+      briefZone.addEventListener('click', () => briefInput.click());
+      briefZone.addEventListener('dragover', e => { e.preventDefault(); briefZone.classList.add('drop-active'); });
+      briefZone.addEventListener('dragleave', () => briefZone.classList.remove('drop-active'));
+      briefZone.addEventListener('drop', async e => {
+        e.preventDefault(); briefZone.classList.remove('drop-active');
+        const f = e.dataTransfer?.files?.[0];
+        if (f) await loadBriefFile(f);
+      });
+      briefInput.addEventListener('change', async e => {
+        const f = e.target.files?.[0];
+        if (f) await loadBriefFile(f);
+        briefInput.value = '';
+      });
+      async function loadBriefFile(f) {
+        try {
+          const txt = await extractTextFromFile(f);
+          state.briefText = txt;
+          document.getElementById('textarea-brief').value = txt;
+          const fn = document.getElementById('brief-filename');
+          fn.textContent = `Loaded: ${f.name}`; fn.classList.remove('hidden');
+          runFullAudit();
+          showToast(`Loaded brief: ${f.name}`, 'success');
+        } catch (err) { showToast(err.message || 'Failed to read brief', 'error'); }
+      }
+
+      // Queue Selection & Delete
+      document.getElementById('file-queue-list').addEventListener('click', e => {
+        const delBtn = e.target.closest('[data-delete-file]');
+        if (delBtn) {
+          e.stopPropagation();
+          const id = delBtn.dataset.deleteFile;
+          state.files = state.files.filter(f => f.id !== id);
+          if (state.activeFileId === id) state.activeFileId = state.files[0]?.id || null;
+          const active = getActiveFile();
+          document.getElementById('textarea-draft').value = active ? active.text : '';
+          runFullAudit();
+          return;
+        }
+        const row = e.target.closest('[data-select-file]');
+        if (row) selectActiveFile(row.dataset.selectFile);
+      });
+
+      // Batch Table Inspect Button
+      document.getElementById('batch-table-body').addEventListener('click', e => {
+        const btn = e.target.closest('[data-inspect-file]');
+        if (!btn) return;
+        selectActiveFile(btn.dataset.inspectFile);
+        switchResultTab('diagnosis');
+      });
+
+      // New Blank Draft
+      document.getElementById('btn-new-blank-file').addEventListener('click', () => {
+        if (state.files.length >= MAX_BATCH_FILES) { showToast(`Max ${MAX_BATCH_FILES} files reached.`, 'error'); return; }
+        const n = state.files.length + 1;
+        const f = { id: `file_${Date.now()}`, name: `Draft_${n}.txt`, text: '' };
+        state.files.push(f);
+        selectActiveFile(f.id);
+        runFullAudit();
+      });
+
+      // Textareas
+      document.getElementById('textarea-draft').addEventListener('input', e => {
+        let active = getActiveFile();
+        if (!active) {
+          active = { id: `file_${Date.now()}`, name: 'Pasted_Draft_1.txt', text: '' };
+          state.files.push(active);
+          state.activeFileId = active.id;
+        }
+        active.text = e.target.value;
+        scheduleLiveAudit();
+      });
+
+      document.getElementById('textarea-brief').addEventListener('input', e => {
+        state.briefText = e.target.value;
+        scheduleLiveAudit();
+      });
+
+      document.getElementById('input-target-words').addEventListener('input', e => {
+        const v = parseInt(e.target.value, 10);
+        state.targetWords = isNaN(v) || v <= 0 ? null : v;
+        scheduleLiveAudit();
+      });
+
+      // Diagnosis Filters & 1-Click Apply Fix
+      document.querySelectorAll('.diag-filter-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+          state.diagFilter = btn.dataset.diagFilter;
+          document.querySelectorAll('.diag-filter-btn').forEach(b => {
+            const on = b.dataset.diagFilter === state.diagFilter;
+            b.className = `diag-filter-btn px-2.5 py-1 rounded-lg font-semibold transition ${on ? 'bg-indigo-600 text-white' : 'bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300'}`;
+          });
+          const active = getActiveFile();
+          if (active && state.batchResults.has(active.id)) {
+            renderDiagnosisPanel(state.batchResults.get(active.id).issues);
+          }
+        });
+      });
+
+      document.getElementById('diagnosis-cards-list').addEventListener('click', e => {
+        const btn = e.target.closest('[data-apply-fix]');
+        if (btn) applyFixToActiveFile(btn.dataset.applyFix);
+      });
+
+      document.getElementById('btn-auto-fix-all').addEventListener('click', autoFixAllCliches);
+      document.getElementById('btn-download-fixed').addEventListener('click', downloadActiveFixedFile);
+
+      // AI Heatmap Click
+      document.getElementById('ai-heatmap-box').addEventListener('click', e => {
+        const span = e.target.closest('[data-sent-idx]');
+        const active = getActiveFile();
+        if (!span || !active) return;
+        const res = state.batchResults.get(active.id);
+        const item = res?.aiAudit.sentenceScores.find(s => s.idx === parseInt(span.dataset.sentIdx, 10));
+        if (!item) return;
+        document.getElementById('ai-sentence-inspector').innerHTML = `
+          <div class="flex items-center justify-between gap-2 mb-1">
+            <span class="font-bold">P${item.paraNum}, S${item.sentNum} · AI Score: <span class="mono">${item.score}%</span></span>
+            <span class="px-2 py-0.5 rounded-full text-[10px] font-bold uppercase ${item.level === 'ai' ? 'bg-rose-200 text-rose-800' : item.level === 'mixed' ? 'bg-amber-200 text-amber-800' : 'bg-emerald-200 text-emerald-800'}">${item.level}</span>
+          </div>
+          <p class="mb-1"><strong>Why:</strong> ${item.reasons.length ? escapeHtml(item.reasons.join(' · ')) : 'Natural phrasing.'}</p>
+          ${item.hasAutoFix ? `<p class="text-emerald-700 dark:text-emerald-300"><strong>Suggested Fix:</strong> ${escapeHtml(item.suggested)}</p>` : `<p class="text-indigo-700 dark:text-indigo-300"><strong>Tip:</strong> ${escapeHtml(item.tip)}</p>`}
+        `;
+      });
+
+      // Sources
+      document.getElementById('file-source').addEventListener('change', async e => {
+        const file = e.target.files?.[0];
+        if (!file) return;
+        try {
+          const txt = await extractTextFromFile(file);
+          state.sources.push({ id: `src_${Date.now()}`, title: file.name, text: txt });
+          runFullAudit();
+          showToast(`Added source: ${file.name}`, 'success');
+        } catch (err) { showToast(err.message || 'Failed to read source', 'error'); }
+        e.target.value = '';
+      });
+
+      document.getElementById('btn-add-source').addEventListener('click', () => {
+        const title = document.getElementById('input-source-title').value.trim() || `Reference #${state.sources.length + 1}`;
+        const body = document.getElementById('textarea-source-body').value.trim();
+        if (!body) { showToast('Paste reference text first.', 'error'); return; }
+        state.sources.push({ id: `src_${Date.now()}`, title, text: body });
+        document.getElementById('input-source-title').value = '';
+        document.getElementById('textarea-source-body').value = '';
+        runFullAudit();
+        showToast(`Added "${title}"`, 'success');
+      });
+
+      document.getElementById('sources-list').addEventListener('click', e => {
+        const btn = e.target.closest('[data-remove-source]');
+        if (!btn) return;
+        state.sources = state.sources.filter(s => s.id !== btn.dataset.removeSource);
+        runFullAudit();
+      });
+
+      document.getElementById('chk-compare-brief').addEventListener('change', e => { state.compareBrief = e.target.checked; runFullAudit(); });
+      document.getElementById('chk-compare-batch').addEventListener('change', e => { state.compareBatch = e.target.checked; runFullAudit(); });
+      document.getElementById('chk-brief-all-files').addEventListener('change', e => { state.briefCheckAllFiles = e.target.checked; runFullAudit(); });
+
+      // Custom Criteria Modal
+      document.getElementById('btn-add-custom-criterion').addEventListener('click', () => {
+        const m = document.getElementById('criterion-modal');
+        m.classList.remove('hidden'); m.classList.add('flex');
+        document.getElementById('input-custom-criterion').focus();
+      });
+      document.getElementById('btn-close-criterion').addEventListener('click', () => {
+        const m = document.getElementById('criterion-modal');
+        m.classList.add('hidden'); m.classList.remove('flex');
+      });
+      document.getElementById('btn-save-criterion').addEventListener('click', () => {
+        const val = document.getElementById('input-custom-criterion').value.trim();
+        if (!val) return;
+        state.customCriteria.push(val);
+        document.getElementById('input-custom-criterion').value = '';
+        document.getElementById('criterion-modal').classList.add('hidden');
+        document.getElementById('criterion-modal').classList.remove('flex');
+        runFullAudit();
+      });
+      document.getElementById('custom-criteria-list').addEventListener('click', e => {
+        const btn = e.target.closest('[data-remove-criterion]');
+        if (!btn) return;
+        state.customCriteria.splice(parseInt(btn.dataset.removeCriterion, 10), 1);
+        runFullAudit();
+      });
+
+      // Top Bar
+      document.getElementById('btn-live-toggle').addEventListener('click', () => {
+        state.liveMode = !state.liveMode;
+        document.getElementById('live-label').textContent = state.liveMode ? 'Live: ON' : 'Live: OFF';
+        document.getElementById('live-dot').className = `w-2 h-2 rounded-full ${state.liveMode ? 'bg-emerald-500 animate-pulse' : 'bg-slate-400'}`;
+        if (state.liveMode) runFullAudit();
+      });
+      document.getElementById('btn-run-now').addEventListener('click', () => { runFullAudit(); showToast('Audited all files in batch!', 'success'); });
+      document.getElementById('btn-load-sample').addEventListener('click', () => { loadSampleData(); showToast('Loaded 3-file OTHM sample batch', 'info'); });
+      document.getElementById('btn-clear-all').addEventListener('click', () => {
+        state.briefText = ''; state.files = []; state.activeFileId = null; state.sources = []; state.customCriteria = []; state.targetWords = null;
+        document.getElementById('textarea-brief').value = '';
+        document.getElementById('textarea-draft').value = '';
+        document.getElementById('input-target-words').value = '';
+        document.getElementById('brief-filename').classList.add('hidden');
+        document.getElementById('crossref-results').classList.add('hidden');
+        runFullAudit();
+        showToast('Cleared all files and brief', 'info');
+      });
+
+      document.getElementById('btn-export-report').addEventListener('click', exportBatchReport);
+      document.getElementById('btn-print-report').addEventListener('click', () => window.print());
+      document.getElementById('btn-crossref-scan').addEventListener('click', scanCrossRef);
+      document.getElementById('btn-run-gemini').addEventListener('click', runGeminiAudit);
+      document.getElementById('btn-copy-prompt').addEventListener('click', () => {
+        copyTextFallback(buildMasterPrompt());
+        showToast('OTHM Master Audit Prompt copied!', 'success');
+      });
+
+      // Settings Modal
+      document.getElementById('btn-open-settings').addEventListener('click', openSettingsModal);
+      document.getElementById('btn-deep-open-settings').addEventListener('click', openSettingsModal);
+      document.getElementById('btn-close-settings').addEventListener('click', closeSettingsModal);
+      document.getElementById('btn-save-settings').addEventListener('click', () => {
+        state.settings.geminiKey = document.getElementById('input-gemini-key').value.trim();
+        state.settings.minCitationYear = parseInt(document.getElementById('input-min-year').value, 10) || 2022;
+        state.settings.shingleSize = parseInt(document.getElementById('input-shingle-size').value, 10) || 5;
+        state.settings.enforceEndCite = document.getElementById('chk-enforce-end-cite').checked;
+        saveSettingsToStorage();
+        closeSettingsModal();
+        runFullAudit();
+        showToast('Settings saved', 'success');
+      });
+
+      // Theme
+      document.getElementById('btn-theme-toggle').addEventListener('click', () => {
+        const isDark = document.documentElement.classList.toggle('dark');
+        try { localStorage.setItem('lcc_theme', isDark ? 'dark' : 'light'); } catch (e) {}
+        const active = getActiveFile();
+        if (active && state.batchResults.has(active.id)) renderAIPanel(state.batchResults.get(active.id).aiAudit);
+      });
+
+      // Body-Only Plagiarism Controls
+      const syncBodyFilter = () => {
+        state.bodyFilter.enabled = document.getElementById('chk-body-only-mode').checked;
+        state.bodyFilter.excludeCover = document.getElementById('chk-ex-cover').checked;
+        state.bodyFilter.excludeToc = document.getElementById('chk-ex-toc').checked;
+        state.bodyFilter.excludeHeadings = document.getElementById('chk-ex-headings').checked;
+        state.bodyFilter.excludeRefs = document.getElementById('chk-ex-refs').checked;
+        state.bodyFilter.excludeFormulas = document.getElementById('chk-ex-formulas').checked;
+        runFullAudit();
+      };
+      ['chk-body-only-mode', 'chk-ex-cover', 'chk-ex-toc', 'chk-ex-headings', 'chk-ex-refs', 'chk-ex-formulas'].forEach(id => {
+        document.getElementById(id).addEventListener('change', syncBodyFilter);
+      });
+
+      document.getElementById('btn-toggle-stripped').addEventListener('click', () => {
+        document.getElementById('stripped-lines-preview').classList.toggle('hidden');
+      });
+
+      const getCleanBodyForActive = () => {
+        const active = getActiveFile();
+        if (!active) return '';
+        return extractCleanBodyText(active.text, { ...state.bodyFilter, enabled: true }).cleanText;
+      };
+
+      document.getElementById('btn-copy-clean-body').addEventListener('click', () => {
+        const txt = getCleanBodyForActive();
+        if (!txt) { showToast('No body text found.', 'error'); return; }
+        copyTextFallback(txt);
+        showToast('Clean Body-Only text copied! (No cover, TOC, 1.1/1.2 headings or refs)', 'success');
+      });
+
+      document.getElementById('btn-download-clean-body').addEventListener('click', () => {
+        const active = getActiveFile();
+        const txt = getCleanBodyForActive();
+        if (!active || !txt) { showToast('No body text found.', 'error'); return; }
+        const blob = new Blob([txt], { type: 'text/plain;charset=utf-8' });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = active.name.replace(/\.[^.]+$/, '') + '_BODY_ONLY.txt';
+        a.click();
+        URL.revokeObjectURL(url);
+        showToast('Downloaded Body-Only .txt!', 'success');
+      });
+
+      const launchExternalChecker = (name, url) => {
+        const txt = getCleanBodyForActive();
+        if (!txt) { showToast('Select a file first.', 'error'); return; }
+        copyTextFallback(txt);
+        window.open(url, '_blank', 'noopener,noreferrer');
+        showToast(`Clean Body copied! Paste directly into ${name}.`, 'success');
+      };
+      document.getElementById('btn-ext-gptzero').addEventListener('click', () => launchExternalChecker('GPTZero', 'https://gptzero.me/'));
+      document.getElementById('btn-ext-quillbot').addEventListener('click', () => launchExternalChecker('QuillBot AI Detector', 'https://quillbot.com/ai-content-detector'));
+      document.getElementById('btn-ext-zerogpt').addEventListener('click', () => launchExternalChecker('ZeroGPT', 'https://www.zerogpt.com/'));
+
+      loadSampleData();
+    }
+
+    window.addEventListener('DOMContentLoaded', init);
+  </script>
+</body>
+</html>
