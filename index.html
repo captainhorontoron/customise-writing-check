@@ -63,8 +63,8 @@
       <div class="w-14 h-14 mx-auto rounded-2xl bg-indigo-100 dark:bg-indigo-900/60 text-indigo-600 dark:text-indigo-300 flex items-center justify-center">
         <i data-lucide="upload-cloud" class="w-8 h-8"></i>
       </div>
-      <h2 class="text-lg font-extrabold text-slate-900 dark:text-white">Drop Your Files Anywhere</h2>
-      <p class="text-xs text-slate-600 dark:text-slate-300">Supports up to 30 files (.pdf, .docx, .pptx, .txt, .md)</p>
+      <h2 id="global-drop-title" class="text-lg font-extrabold text-slate-900 dark:text-white">Drop Assignment Files Here</h2>
+      <p id="global-drop-sub" class="text-xs text-slate-600 dark:text-slate-300">Supports multiple files (.pdf, .docx, .pptx, .txt, .md)</p>
     </div>
   </div>
 
@@ -238,6 +238,7 @@
           <button data-input-tab="brief" class="input-tab-btn flex-1 flex items-center justify-center gap-1.5 px-2.5 py-2 text-xs font-semibold rounded-t-xl border-b-2 border-transparent text-slate-500 hover:text-slate-800 dark:text-slate-400 dark:hover:text-slate-200 transition">
             <i data-lucide="clipboard-list" class="w-3.5 h-3.5"></i>
             <span>Brief</span>
+            <span id="brief-files-count-badge" class="px-1.5 py-0.2 rounded-full text-[10px] bg-slate-200 dark:bg-slate-700 text-slate-700 dark:text-slate-200">0</span>
           </button>
           <button data-input-tab="sources" class="input-tab-btn flex-1 flex items-center justify-center gap-1.5 px-2.5 py-2 text-xs font-semibold rounded-t-xl border-b-2 border-transparent text-slate-500 hover:text-slate-800 dark:text-slate-400 dark:hover:text-slate-200 transition">
             <i data-lucide="library" class="w-3.5 h-3.5"></i>
@@ -286,26 +287,38 @@
           </div>
         </div>
 
-        <!-- TAB 2: Brief Input -->
+        <!-- TAB 2: Brief Input (Separate Multi-File + Manual Text Section) -->
         <div id="input-panel-brief" class="p-4 space-y-3 hidden">
-          <div id="dropzone-brief" class="border-2 border-dashed border-slate-300 dark:border-slate-700 rounded-xl p-3 text-center hover:border-indigo-400 transition cursor-pointer">
-            <input id="file-brief" type="file" accept=".txt,.md,.docx,.pptx,.pdf" class="hidden" />
-            <div class="flex items-center justify-center gap-2 text-xs text-slate-600 dark:text-slate-300">
-              <i data-lucide="upload-cloud" class="w-4 h-4 text-indigo-500"></i>
-              <span><strong>Upload Assignment Brief</strong> (.pdf, .docx, .pptx, .txt, .md)</span>
+          <div id="dropzone-brief" class="border-2 border-dashed border-violet-300 dark:border-violet-700/70 bg-violet-50/40 dark:bg-violet-950/20 rounded-xl p-3 text-center hover:border-violet-500 transition cursor-pointer">
+            <input id="file-brief" type="file" multiple accept=".txt,.md,.docx,.pptx,.pdf" class="hidden" />
+            <div class="flex flex-col items-center justify-center gap-1 text-xs text-slate-700 dark:text-slate-200">
+              <div class="flex items-center gap-1.5 font-semibold text-violet-700 dark:text-violet-300">
+                <i data-lucide="upload-cloud" class="w-4 h-4"></i>
+                <span>Upload Multiple Brief Files (.pdf, .docx, .pptx, .txt, .md)</span>
+              </div>
+              <span class="text-[11px] text-slate-500 dark:text-slate-400">New files are appended (never overwrites previous briefs) · Separate from Assignment Files</span>
             </div>
-            <p id="brief-filename" class="text-[11px] text-indigo-600 dark:text-indigo-400 mt-1 hidden"></p>
+            <p id="brief-filename" class="text-[11px] text-violet-600 dark:text-violet-400 mt-1 hidden"></p>
           </div>
 
-          <div class="flex items-center justify-between gap-2">
-            <label for="textarea-brief" class="text-xs font-semibold text-slate-700 dark:text-slate-300">OTHM Brief / Criteria</label>
+          <!-- Uploaded Brief Files Queue -->
+          <div class="space-y-1.5">
+            <div class="flex items-center justify-between text-xs">
+              <span class="font-semibold text-slate-700 dark:text-slate-300">Attached Brief Files</span>
+              <button id="btn-clear-brief-files" type="button" class="text-[11px] text-rose-600 dark:text-rose-400 font-semibold hover:underline hidden">Clear Brief Files</button>
+            </div>
+            <div id="brief-files-list" class="flex flex-col gap-1.5 max-h-32 overflow-y-auto custom-scroll pr-1"></div>
+          </div>
+
+          <div class="flex items-center justify-between gap-2 pt-1 border-t border-slate-200 dark:border-slate-800">
+            <label for="textarea-brief" class="text-xs font-semibold text-slate-700 dark:text-slate-300">Additional Brief Text / Criteria</label>
             <div class="flex items-center gap-1.5 text-xs">
               <span class="text-slate-500">Word Limit:</span>
               <input id="input-target-words" type="number" min="0" step="50" placeholder="Auto" class="w-20 px-2 py-1 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-xs mono focus:outline-none focus:ring-2 focus:ring-indigo-500" />
             </div>
           </div>
 
-          <textarea id="textarea-brief" rows="13" placeholder="Paste your OTHM assignment brief, Learning Outcomes (LO1, 1.1, 1.2...), or task requirements here..." class="w-full rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-950 p-3 text-xs sm:text-sm leading-relaxed focus:outline-none focus:ring-2 focus:ring-indigo-500 custom-scroll"></textarea>
+          <textarea id="textarea-brief" rows="9" placeholder="Paste additional OTHM brief text, Learning Outcomes (LO1, 1.1, 1.2...), or extra instructions here — combined automatically with your uploaded brief files above..." class="w-full rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-950 p-3 text-xs sm:text-sm leading-relaxed focus:outline-none focus:ring-2 focus:ring-indigo-500 custom-scroll"></textarea>
 
           <div class="flex items-center justify-between text-[11px] text-slate-500 dark:text-slate-400">
             <span id="brief-meta-info">0 criteria detected</span>
@@ -900,6 +913,7 @@ UNWTO (2025) World Tourism Barometer and Digital Insights. Available at: https:/
       activeInputTab: 'files',
       activeResultTab: 'batch',
       diagFilter: 'all',
+      briefFiles: [], // [{ id, name, text }] — strictly separate from state.files
       briefText: '',
       targetWords: null,
       customCriteria: [],
@@ -986,6 +1000,12 @@ UNWTO (2025) World Tourism Barometer and Digital Insights. Available at: https:/
 
     function getActiveFile() {
       return state.files.find(f => f.id === state.activeFileId) || state.files[0] || null;
+    }
+
+    function getCombinedBriefText() {
+      const parts = state.briefFiles.map(bf => bf.text.trim()).filter(Boolean);
+      if (state.briefText.trim()) parts.push(state.briefText.trim());
+      return parts.join('\n\n');
     }
 
     function smartHumanizeSentence(sentence) {
@@ -1666,7 +1686,8 @@ UNWTO (2025) World Tourism Barometer and Digital Insights. Available at: https:/
 
     // ===================== MASTER AUDIT ACROSS ALL 30 FILES =====================
     function runFullAudit() {
-      if (state.files.length === 0 && !state.briefText.trim()) {
+      const fullBrief = getCombinedBriefText();
+      if (state.files.length === 0 && !fullBrief) {
         state.hasAudited = false;
         state.batchResults.clear();
         state.combinedBriefAudit = null;
@@ -1677,12 +1698,12 @@ UNWTO (2025) World Tourism Barometer and Digital Insights. Available at: https:/
       state.batchResults.clear();
 
       const combinedText = state.files.map(f => f.text).join('\n\n');
-      state.combinedBriefAudit = runBriefCrossCheck(state.briefText, combinedText, state.customCriteria);
+      state.combinedBriefAudit = runBriefCrossCheck(fullBrief, combinedText, state.customCriteria);
 
       for (const f of state.files) {
-        const briefAudit = runBriefCrossCheck(state.briefText, f.text, state.customCriteria);
+        const briefAudit = runBriefCrossCheck(fullBrief, f.text, state.customCriteria);
         const aiAudit = runAIDetection(f.text);
-        const plagAudit = runPlagiarismCheck(f, state.briefText, state.sources, state.files, state.compareBrief, state.compareBatch, state.settings.shingleSize);
+        const plagAudit = runPlagiarismCheck(f, fullBrief, state.sources, state.files, state.compareBrief, state.compareBatch, state.settings.shingleSize);
         const styleAudit = runOTHMAndStyleAudit(f.text, state.settings.minCitationYear, state.settings.enforceEndCite);
         const targetBriefForIssues = state.briefCheckAllFiles ? state.combinedBriefAudit : briefAudit;
         const issues = buildDiagnosticIssues(f, targetBriefForIssues, aiAudit, plagAudit, styleAudit);
@@ -1720,7 +1741,9 @@ UNWTO (2025) World Tourism Barometer and Digital Insights. Available at: https:/
       document.getElementById('kpi-batch-count').textContent = String(state.files.length);
       document.getElementById('kpi-batch-words').textContent = `${totalBatchWords.toLocaleString()} body words`;
 
+      document.getElementById('brief-files-count-badge').textContent = String(state.briefFiles.length);
       renderFileQueue();
+      renderBriefFilesList();
       renderBatchDashboard(totalBatchWords);
       renderCustomCriteriaList();
       renderSourcesList();
@@ -1852,6 +1875,28 @@ UNWTO (2025) World Tourism Barometer and Digital Insights. Available at: https:/
           </div>
         `;
       }).join('');
+    }
+
+    function renderBriefFilesList() {
+      const list = document.getElementById('brief-files-list');
+      const clearBtn = document.getElementById('btn-clear-brief-files');
+      clearBtn.classList.toggle('hidden', state.briefFiles.length === 0);
+      if (state.briefFiles.length === 0) {
+        list.innerHTML = `<p class="text-[11px] text-slate-400 italic">No brief files attached yet. You can upload multiple files and/or paste text below.</p>`;
+        return;
+      }
+      list.innerHTML = state.briefFiles.map((bf, idx) => `
+        <div class="flex items-center justify-between gap-2 px-2.5 py-1.5 rounded-xl border border-violet-200 dark:border-violet-800/60 bg-violet-50/50 dark:bg-violet-950/30 text-xs">
+          <div class="min-w-0 flex items-center gap-2">
+            <span class="mono text-[10px] font-bold text-violet-500">${idx + 1}.</span>
+            <span class="font-semibold truncate text-violet-950 dark:text-violet-200" title="${escapeHtml(bf.name)}">${escapeHtml(bf.name)}</span>
+          </div>
+          <div class="shrink-0 flex items-center gap-1.5">
+            <span class="text-[10px] mono text-slate-500">${tokenizeWords(bf.text).length}w</span>
+            <button type="button" data-delete-brief-file="${bf.id}" class="text-slate-400 hover:text-rose-600 font-bold px-1" title="Remove brief file">×</button>
+          </div>
+        </div>
+      `).join('');
     }
 
     function renderBatchDashboard(totalWords) {
@@ -2314,7 +2359,7 @@ Check:
 4. Top 3 highest-impact fixes before submitting to AIMS Academy.
 
 === ASSIGNMENT BRIEF ===
-${state.briefText || '(No brief provided)'}
+${getCombinedBriefText() || '(No brief provided)'}
 
 === MY DRAFT ===
 ${active ? active.text : '(No draft provided)'}`;
@@ -2506,6 +2551,37 @@ ${active ? active.text : '(No draft provided)'}`;
       }
     }
 
+    async function handleBriefFilesUpload(fileList) {
+      const incoming = Array.from(fileList || []);
+      if (incoming.length === 0) return;
+      let added = 0;
+      for (const file of incoming) {
+        try {
+          const txt = await extractTextFromFile(file);
+          state.briefFiles.push({
+            id: `brief_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`,
+            name: file.name,
+            text: txt
+          });
+          added++;
+        } catch (err) {
+          showToast(err.message || `Skipped brief file ${file.name}`, 'error');
+        }
+      }
+      if (added > 0) {
+        const fn = document.getElementById('brief-filename');
+        fn.textContent = `${state.briefFiles.length} brief file(s) attached`;
+        fn.classList.remove('hidden');
+        if (state.liveMode) {
+          runFullAudit();
+        } else {
+          state.hasAudited = false;
+          renderAll();
+        }
+        showToast(`Added ${added} brief file(s) (total: ${state.briefFiles.length})`, 'success');
+      }
+    }
+
     let liveTimer = null;
     function scheduleLiveAudit() {
       if (!state.liveMode) return;
@@ -2514,6 +2590,7 @@ ${active ? active.text : '(No draft provided)'}`;
     }
 
     function loadSampleData() {
+      state.briefFiles = [];
       state.briefText = SAMPLE_BRIEF;
       state.files = SAMPLE_FILES.map(f => ({ ...f }));
       state.activeFileId = state.files[0].id;
@@ -2568,33 +2645,41 @@ ${active ? active.text : '(No draft provided)'}`;
         batchInput.value = '';
       });
 
-      // Brief Dropzone
+      // Brief Dropzone (Multi-file, appends without overwriting, completely separate from Assignment Files)
       const briefZone = document.getElementById('dropzone-brief');
       const briefInput = document.getElementById('file-brief');
       briefZone.addEventListener('click', () => briefInput.click());
       briefZone.addEventListener('dragover', e => { e.preventDefault(); briefZone.classList.add('drop-active'); });
       briefZone.addEventListener('dragleave', () => briefZone.classList.remove('drop-active'));
       briefZone.addEventListener('drop', async e => {
-        e.preventDefault(); briefZone.classList.remove('drop-active');
-        const f = e.dataTransfer?.files?.[0];
-        if (f) await loadBriefFile(f);
+        e.preventDefault();
+        e.stopPropagation();
+        briefZone.classList.remove('drop-active');
+        await handleBriefFilesUpload(e.dataTransfer?.files);
       });
       briefInput.addEventListener('change', async e => {
-        const f = e.target.files?.[0];
-        if (f) await loadBriefFile(f);
+        await handleBriefFilesUpload(e.target.files);
         briefInput.value = '';
       });
-      async function loadBriefFile(f) {
-        try {
-          const txt = await extractTextFromFile(f);
-          state.briefText = txt;
-          document.getElementById('textarea-brief').value = txt;
-          const fn = document.getElementById('brief-filename');
-          fn.textContent = `Loaded: ${f.name}`; fn.classList.remove('hidden');
-          runFullAudit();
-          showToast(`Loaded brief: ${f.name}`, 'success');
-        } catch (err) { showToast(err.message || 'Failed to read brief', 'error'); }
-      }
+
+      document.getElementById('brief-files-list').addEventListener('click', e => {
+        const delBtn = e.target.closest('[data-delete-brief-file]');
+        if (!delBtn) return;
+        state.briefFiles = state.briefFiles.filter(bf => bf.id !== delBtn.dataset.deleteBriefFile);
+        const fn = document.getElementById('brief-filename');
+        if (state.briefFiles.length === 0) fn.classList.add('hidden');
+        else fn.textContent = `${state.briefFiles.length} brief file(s) attached`;
+        if (state.liveMode) runFullAudit();
+        else { state.hasAudited = false; renderAll(); }
+      });
+
+      document.getElementById('btn-clear-brief-files').addEventListener('click', () => {
+        state.briefFiles = [];
+        document.getElementById('brief-filename').classList.add('hidden');
+        if (state.liveMode) runFullAudit();
+        else { state.hasAudited = false; renderAll(); }
+        showToast('Cleared brief files', 'info');
+      });
 
       // Queue Selection & Delete
       document.getElementById('file-queue-list').addEventListener('click', e => {
@@ -2761,12 +2846,12 @@ ${active ? active.text : '(No draft provided)'}`;
         state.liveMode = !state.liveMode;
         document.getElementById('live-label').textContent = state.liveMode ? 'Auto-Live: ON' : 'Auto-Live: OFF';
         document.getElementById('live-dot').className = `w-2 h-2 rounded-full ${state.liveMode ? 'bg-emerald-500 animate-pulse' : 'bg-slate-400'}`;
-        if (state.liveMode && (state.files.length > 0 || state.briefText.trim())) runFullAudit();
+        if (state.liveMode && (state.files.length > 0 || getCombinedBriefText())) runFullAudit();
       });
       document.getElementById('btn-run-now').addEventListener('click', () => { runFullAudit(); showToast('Audited all files in batch!', 'success'); });
       document.getElementById('btn-load-sample').addEventListener('click', () => { loadSampleData(); showToast('Loaded 3-file OTHM sample batch', 'info'); });
       document.getElementById('btn-clear-all').addEventListener('click', () => {
-        state.briefText = ''; state.files = []; state.activeFileId = null; state.sources = []; state.customCriteria = []; state.targetWords = null; state.hasAudited = false;
+        state.briefFiles = []; state.briefText = ''; state.files = []; state.activeFileId = null; state.sources = []; state.customCriteria = []; state.targetWords = null; state.hasAudited = false;
         document.getElementById('textarea-brief').value = '';
         document.getElementById('textarea-draft').value = '';
         document.getElementById('input-target-words').value = '';
@@ -2871,6 +2956,15 @@ ${active ? active.text : '(No draft provided)'}`;
         if (e.dataTransfer && Array.from(e.dataTransfer.types || []).includes('Files')) {
           e.preventDefault();
           dragDepth++;
+          const titleEl = document.getElementById('global-drop-title');
+          const subEl = document.getElementById('global-drop-sub');
+          if (state.activeInputTab === 'brief') {
+            titleEl.textContent = 'Drop Brief Files Here';
+            subEl.textContent = 'Appends to Brief section only (.pdf, .docx, .pptx, .txt, .md)';
+          } else {
+            titleEl.textContent = 'Drop Assignment Files Here';
+            subEl.textContent = 'Adds to Assignment Files queue (up to 30 files)';
+          }
           globalOverlay.classList.remove('hidden');
           globalOverlay.classList.add('flex');
         }
@@ -2893,9 +2987,13 @@ ${active ? active.text : '(No draft provided)'}`;
           dragDepth = 0;
           globalOverlay.classList.add('hidden');
           globalOverlay.classList.remove('flex');
-          // If dropped directly on brief dropzone, let brief handler take it; otherwise add to batch queue
+          // Route strictly by target dropzone or active tab so Brief & Assignment Files never mix!
           if (!e.target.closest('#dropzone-brief') && !e.target.closest('#dropzone-batch')) {
-            handleBatchFileUpload(e.dataTransfer.files);
+            if (state.activeInputTab === 'brief') {
+              handleBriefFilesUpload(e.dataTransfer.files);
+            } else {
+              handleBatchFileUpload(e.dataTransfer.files);
+            }
           }
         }
       });
