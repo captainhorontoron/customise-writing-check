@@ -1337,11 +1337,22 @@ UNWTO (2025) World Tourism Barometer and Digital Insights. Available at: https:/
       }
 
       const cleanText = kept.join('\n').replace(/\n{3,}/g, '\n\n').trim();
+      // Count ALL whitespace-separated words across all body paragraphs (matches MS Word paragraph word count)
+      const countParagraphWords = (txt) => {
+        if (!txt || !txt.trim()) return 0;
+        const paras = txt.split(/\n+/).map(p => p.trim()).filter(Boolean);
+        let total = 0;
+        for (const p of paras) {
+          const tokens = p.split(/\s+/).filter(Boolean);
+          total += tokens.length;
+        }
+        return total;
+      };
       return {
         cleanText,
         strippedLines,
-        bodyWordCount: tokenizeWords(cleanText).length,
-        rawWordCount: tokenizeWords(rawText).length
+        bodyWordCount: countParagraphWords(cleanText),
+        rawWordCount: countParagraphWords(rawText)
       };
     }
 
