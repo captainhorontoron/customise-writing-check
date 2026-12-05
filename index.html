@@ -402,7 +402,7 @@
               <thead class="bg-slate-50 dark:bg-slate-800/70 text-slate-600 dark:text-slate-300 border-b border-slate-200 dark:border-slate-800">
                 <tr>
                   <th class="px-3 py-2.5 font-semibold">File Name</th>
-                  <th class="px-2.5 py-2.5 font-semibold text-right">Words</th>
+                  <th class="px-2.5 py-2.5 font-semibold text-right">Body Words</th>
                   <th class="px-2.5 py-2.5 font-semibold text-right">AI %</th>
                   <th class="px-2.5 py-2.5 font-semibold text-right">Sim %</th>
                   <th class="px-2.5 py-2.5 font-semibold text-right">OTHM</th>
@@ -1325,6 +1325,10 @@ UNWTO (2025) World Tourism Barometer and Digital Insights. Available at: https:/
       };
     }
 
+    function getBodyWordCount(rawText) {
+      return extractCleanBodyText(rawText, { ...state.bodyFilter, enabled: true }).bodyWordCount;
+    }
+
     // ===================== PLAGIARISM + CROSS-FILE ENGINE =====================
     function buildShingleSet(text, n) {
       const words = tokenizeWords(text);
@@ -1530,8 +1534,9 @@ UNWTO (2025) World Tourism Barometer and Digital Insights. Available at: https:/
       }
       const topWords = Object.entries(freq).sort((a, b) => b[1] - a[1]).slice(0, 14);
 
+      const bodyWc = getBodyWordCount(draftText);
       return {
-        wordCount: words.length,
+        wordCount: bodyWc,
         sentenceCount: sentences.length,
         paragraphCount: bodyParagraphs.length,
         avgSentLen: +avgSentLen.toFixed(1),
@@ -1707,13 +1712,13 @@ UNWTO (2025) World Tourism Barometer and Digital Insights. Available at: https:/
     function renderAll() {
       const activeFile = getActiveFile();
       const activeRes = activeFile ? state.batchResults.get(activeFile.id) : null;
-      const totalBatchWords = state.files.reduce((acc, f) => acc + (state.batchResults.get(f.id)?.styleAudit.wordCount ?? tokenizeWords(f.text).length), 0);
+      const totalBatchWords = state.files.reduce((acc, f) => acc + (state.batchResults.get(f.id)?.styleAudit.wordCount ?? getBodyWordCount(f.text)), 0);
 
       // Left File Queue
       document.getElementById('files-count-badge').textContent = `${state.files.length}/${MAX_BATCH_FILES}`;
       document.getElementById('sources-count-badge').textContent = String(state.sources.length);
       document.getElementById('kpi-batch-count').textContent = String(state.files.length);
-      document.getElementById('kpi-batch-words').textContent = `${totalBatchWords.toLocaleString()} total words`;
+      document.getElementById('kpi-batch-words').textContent = `${totalBatchWords.toLocaleString()} body words`;
 
       renderFileQueue();
       renderBatchDashboard(totalBatchWords);
@@ -1722,7 +1727,7 @@ UNWTO (2025) World Tourism Barometer and Digital Insights. Available at: https:/
 
       if (!state.hasAudited || !activeFile || !activeRes) {
         document.getElementById('active-file-title').textContent = activeFile ? activeFile.name : 'No file selected';
-        document.getElementById('draft-quick-stats').textContent = activeFile ? `${tokenizeWords(activeFile.text).length} words (Not audited yet)` : '0 words';
+        document.getElementById('draft-quick-stats').textContent = activeFile ? `${getBodyWordCount(activeFile.text)} body words (Not audited)` : '0 body words';
         document.getElementById('kpi-brief-score').textContent = '—';
         document.getElementById('kpi-brief-sub').textContent = 'Pending audit';
         document.getElementById('kpi-brief-bar').style.width = '0%';
@@ -1735,7 +1740,7 @@ UNWTO (2025) World Tourism Barometer and Digital Insights. Available at: https:/
         document.getElementById('kpi-plag-bar').style.width = '0%';
         document.getElementById('kpi-othm-score').textContent = '—';
         document.getElementById('kpi-citations-sub').textContent = '—';
-        document.getElementById('kpi-words-sub').textContent = activeFile ? `${tokenizeWords(activeFile.text).length} words` : '0 words';
+        document.getElementById('kpi-words-sub').textContent = activeFile ? `${getBodyWordCount(activeFile.text)} body words` : '0 body words';
         document.getElementById('kpi-grade').textContent = '—';
         document.getElementById('kpi-grade-label').textContent = state.files.length > 0 ? 'Click Audit All' : 'Fresh Workspace';
         document.getElementById('kpi-issues-count').textContent = '—';
@@ -1774,7 +1779,7 @@ UNWTO (2025) World Tourism Barometer and Digital Insights. Available at: https:/
       const effectiveTarget = state.targetWords || briefToShow.detectedWordLimit || null;
 
       document.getElementById('active-file-title').textContent = activeFile.name;
-      document.getElementById('draft-quick-stats').textContent = `${styleAudit.wordCount} words · ${styleAudit.sentenceCount} sents`;
+      document.getElementById('draft-quick-stats').textContent = `${styleAudit.wordCount} body words`;
       document.getElementById('brief-meta-info').textContent = `${briefToShow.results.length} criteria detected${briefToShow.detectedWordLimit ? ` · Target ${briefToShow.detectedWordLimit} words` : ''}`;
 
       // KPI Cards
@@ -1800,8 +1805,7 @@ UNWTO (2025) World Tourism Barometer and Digital Insights. Available at: https:/
 
       document.getElementById('kpi-othm-score').textContent = `${styleAudit.othmScore}%`;
       document.getElementById('kpi-citations-sub').textContent = `${styleAudit.citations.length} cites`;
-      const bw = plagAudit.bodyInfo ? plagAudit.bodyInfo.bodyWordCount : styleAudit.wordCount;
-      document.getElementById('kpi-words-sub').textContent = `Body ${bw}w · Full ${styleAudit.wordCount}w`;
+      document.getElementById('kpi-words-sub').textContent = `${styleAudit.wordCount} body words`;
 
       document.getElementById('kpi-grade').textContent = grade;
       document.getElementById('kpi-grade-label').textContent = gradeLabel;
@@ -1870,7 +1874,7 @@ UNWTO (2025) World Tourism Barometer and Digital Insights. Available at: https:/
         tbody.innerHTML = state.files.map(f => `
           <tr class="hover:bg-slate-50 dark:hover:bg-slate-800/40">
             <td class="px-3 py-2.5 font-semibold max-w-[170px] truncate" title="${escapeHtml(f.name)}">${escapeHtml(f.name)}</td>
-            <td class="px-2.5 py-2.5 text-right mono">${tokenizeWords(f.text).length}</td>
+            <td class="px-2.5 py-2.5 text-right mono">${getBodyWordCount(f.text)}</td>
             <td class="px-2.5 py-2.5 text-right mono text-slate-400">—</td>
             <td class="px-2.5 py-2.5 text-right mono text-slate-400">—</td>
             <td class="px-2.5 py-2.5 text-right mono text-slate-400">—</td>
@@ -1895,7 +1899,7 @@ UNWTO (2025) World Tourism Barometer and Digital Insights. Available at: https:/
       const avgSim = Math.round(sumSim / state.files.length);
 
       summaryEl.innerHTML = `
-        <p class="font-bold text-slate-800 dark:text-slate-100">Batch Overview (${state.files.length} Files · ${totalWords.toLocaleString()} Words):</p>
+        <p class="font-bold text-slate-800 dark:text-slate-100">Batch Overview (${state.files.length} Files · ${totalWords.toLocaleString()} Body Words):</p>
         <p class="text-slate-600 dark:text-slate-300">
           • <strong>Brief Alignment:</strong> ${comb.covered}/${comb.results.length} criteria covered across all files (${comb.avgScore}% overall).
           ${comb.missing > 0 ? `<span class="text-rose-600 dark:text-rose-400 font-semibold">${comb.missing} missing criteria need attention.</span>` : `<span class="text-emerald-600 dark:text-emerald-400 font-semibold">Zero completely missing criteria!</span>`}
@@ -2002,11 +2006,11 @@ UNWTO (2025) World Tourism Barometer and Digital Insights. Available at: https:/
       if (effectiveTarget && effectiveTarget > 0) {
         const pct = Math.min(100, Math.round((wordCount / effectiveTarget) * 100));
         const diff = wordCount - effectiveTarget;
-        wcText.textContent = `${wordCount} / ${effectiveTarget} words (${pct}%${diff > 0 ? `, +${diff} over` : ''})`;
+        wcText.textContent = `${wordCount} / ${effectiveTarget} body words (${pct}%${diff > 0 ? `, +${diff} over` : ''})`;
         wcBar.style.width = `${pct}%`;
         wcBar.className = `h-full rounded-full transition-all duration-300 ${pct >= 85 && pct <= 115 ? 'bg-emerald-500' : pct >= 50 ? 'bg-amber-500' : 'bg-indigo-500'}`;
       } else {
-        wcText.textContent = `${wordCount} words`;
+        wcText.textContent = `${wordCount} body words`;
         wcBar.style.width = wordCount > 0 ? '100%' : '0%';
       }
 
@@ -2113,7 +2117,7 @@ UNWTO (2025) World Tourism Barometer and Digital Insights. Available at: https:/
       document.getElementById('plag-self-pct').textContent = `${plagAudit.selfPct}%`;
 
       const bi = plagAudit.bodyInfo || { bodyWordCount: 0, rawWordCount: 0, strippedLines: [] };
-      document.getElementById('body-word-comparison').textContent = `Body: ${bi.bodyWordCount}w / Raw: ${bi.rawWordCount}w (Stripped: ${bi.strippedLines.length} lines)`;
+      document.getElementById('body-word-comparison').textContent = `Body: ${bi.bodyWordCount} words (Stripped: ${bi.strippedLines.length} boilerplate lines)`;
       document.getElementById('raw-vs-body-sim').textContent = state.bodyFilter.enabled
         ? `Full Doc: ${plagAudit.fullDocPct}% → Body Only: ${plagAudit.totalPct}%`
         : `Full Doc Mode: ${plagAudit.totalPct}%`;
@@ -2361,7 +2365,7 @@ ${active ? active.text : '(No draft provided)'}`;
     function exportBatchReport() {
       if (state.files.length === 0 || !state.hasAudited) { showToast('Click "Audit All" first before exporting a report.', 'error'); return; }
       const comb = state.combinedBriefAudit;
-      let md = `# LiveCrossCheck Studio Pro — OTHM Batch Audit Report\nGenerated: ${new Date().toLocaleString()}\nFiles Audited: ${state.files.length} / ${MAX_BATCH_FILES}\nCombined Brief Coverage: ${comb.avgScore}% (${comb.covered}/${comb.results.length} covered)\n\n## File Summary Table\n| File | Words | AI % | Similarity % | OTHM % | Issues | Grade |\n|---|---:|---:|---:|---:|---:|---|\n`;
+      let md = `# LiveCrossCheck Studio Pro — OTHM Batch Audit Report\nGenerated: ${new Date().toLocaleString()}\nFiles Audited: ${state.files.length} / ${MAX_BATCH_FILES}\nCombined Brief Coverage: ${comb.avgScore}% (${comb.covered}/${comb.results.length} covered)\n\n## File Summary Table\n| File | Body Words | AI % | Similarity % | OTHM % | Issues | Grade |\n|---|---:|---:|---:|---:|---:|---|\n`;
 
       state.files.forEach(f => {
         const r = state.batchResults.get(f.id);
